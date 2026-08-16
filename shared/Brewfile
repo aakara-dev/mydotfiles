@@ -5,6 +5,7 @@
 # Truly one-off packages belong in Brewfile.local, which is gitignored.
 
 tap "hashicorp/tap"
+tap "xo/xo"
 
 # ── Shell & prompt ────────────────────────────────────────────────────────────
 brew "starship"                 # Cross-shell prompt
@@ -71,15 +72,6 @@ brew "trufflehog"               # deeper secret scanning for history audits
 brew "uv"                       # the only Python package manager used here
 # Python CLIs (dbt, sqlfluff, harlequin, ...) come from shared/uv-tools.txt
 
-# ── JVM / Scala / Spark ───────────────────────────────────────────────────────
-# These were missing entirely despite Scala/Spark being part of the daily stack.
-cask "temurin@17"               # JDK 17 — the Spark-compatible LTS
-brew "sbt"
-brew "scala"
-brew "coursier"
-brew "scalafmt"
-brew "apache-spark"             # local spark-submit / spark-shell / pyspark
-
 # ── Data ──────────────────────────────────────────────────────────────────────
 brew "duckdb"                   # query parquet/csv locally, fast
 brew "sqlite"
@@ -102,7 +94,8 @@ cask "quarto"                   # notebooks → reports/dashboards
 
 # ── Containers & IaC (client tooling; runtimes are per-profile) ───────────────
 brew "hashicorp/tap/terraform"
-brew "tflint"                   # terraform linter
+# tflint pulled from homebrew-core and its own tap is gone too — install from
+# GitHub releases if needed: https://github.com/terraform-linters/tflint
 brew "hadolint"                 # Dockerfile linter
 brew "trivy"                    # vulnerability scanner
 brew "dive"                     # inspect docker image layers
@@ -151,9 +144,6 @@ cask "zed"
 cask "sublime-text"
 cask "rectangle"
 cask "stats"
-cask "alt-tab"
 
 # ── Fonts (Nerd Fonts for Starship/Neovim glyphs) ─────────────────────────────
-cask "font-jetbrains-mono-nerd-font"
-cask "font-fira-code-nerd-font"
 cask "font-meslo-lg-nerd-font"

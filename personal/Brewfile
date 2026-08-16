@@ -2,18 +2,4 @@
 # Applied after shared/Brewfile by scripts/bootstrap.sh --profile personal.
 
 # ── Container runtime ─────────────────────────────────────────────────────────
-cask "docker-desktop"                           # Docker Desktop (NOT Rancher)
-
-# ── Local AI ──────────────────────────────────────────────────────────────────
-brew "ollama"                                   # local models, offline
-
-# ── Cloud (lighter than the work machine — add as needed) ────────────────────
-brew "azure-cli"
-
-# ── Notes & writing ───────────────────────────────────────────────────────────
-cask "obsidian"
-
-# ── GUI ───────────────────────────────────────────────────────────────────────
-cask "ubersicht"                                # desktop Taskwarrior widget
-
-# Claude Code itself is installed by scripts/bootstrap.sh, not via Homebrew.
+cask "docker-desktop"

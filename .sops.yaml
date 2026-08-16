@@ -21,7 +21,7 @@
 
 keys:
   # Replace these placeholders with real public keys from `secrets.sh init`.
-  - &personal_m3 age1PLACEHOLDER_REPLACE_WITH_M3_PUBLIC_KEY
+  - &personal_m3 age17zems9t797vzc9wd7vzs2nevu4yhg5un5k8acqq2krhmh2qzrssqtrgrnw
   - &work_m4     age1PLACEHOLDER_REPLACE_WITH_M4_PUBLIC_KEY
 
 creation_rules:
@@ -37,5 +37,5 @@ creation_rules:
   # Multiple recipients are a single COMMA-SEPARATED string, not a YAML list.
   - path_regex: ^shared/secrets/.*\.enc\.env$
     age: >-
-      age1PLACEHOLDER_REPLACE_WITH_M3_PUBLIC_KEY,
+      age17zems9t797vzc9wd7vzs2nevu4yhg5un5k8acqq2krhmh2qzrssqtrgrnw,
       age1PLACEHOLDER_REPLACE_WITH_M4_PUBLIC_KEY

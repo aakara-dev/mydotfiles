@@ -9,14 +9,22 @@ repos:
   - repo: https://github.com/gitleaks/gitleaks
     rev: v8.28.0
     hooks:
+      # Upstream's gitleaks-system hook is missing pass_filenames: false (unlike
+      # its gitleaks/gitleaks-docker siblings), so pre-commit appends staged
+      # filenames to `gitleaks git ...`, which only accepts one positional arg.
       - id: gitleaks-system
+        pass_filenames: false
 
   # ── Shell ───────────────────────────────────────────────────────────────────
   - repo: https://github.com/koalaman/shellcheck-precommit
     rev: v0.10.0
     hooks:
+      # ShellCheck only understands sh/bash/dash/ksh, not zsh — it flags valid
+      # zsh syntax (typeset -U, array assignments without a bash shebang, etc.)
+      # as errors. Exclude the zsh module tree; the .sh scripts are still linted.
       - id: shellcheck
         args: [--severity=warning, --external-sources]
+        exclude: ^(shared|personal|work)/zsh/.*\.zsh$
 
   - repo: https://github.com/scop/pre-commit-shfmt
     rev: v3.10.0-2

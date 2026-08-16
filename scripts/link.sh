@@ -50,8 +50,11 @@ done
 
 [[ -z "$PROFILE" ]] && PROFILE="$(bash "$DOTFILES_DIR/scripts/profile.sh" print)"
 
-YELLOW=$'\033[1;33m'; GREEN=$'\033[0;32m'; RED=$'\033[0;31m'; NC=$'\033[0m'
-TILDE='~'   # replacement text for ${var/#$HOME/$TILDE}; a literal ~ would expand
+YELLOW=$'\033[1;33m'
+GREEN=$'\033[0;32m'
+RED=$'\033[0;31m'
+NC=$'\033[0m'
+TILDE='~' # replacement text for ${var/#$HOME/$TILDE}; a literal ~ would expand
 info() { printf '%s[info]%s  %s\n' "$YELLOW" "$NC" "$*"; }
 ok() { printf '%s[ok]%s    %s\n' "$GREEN" "$NC" "$*"; }
 err() { printf '%s[err]%s   %s\n' "$RED" "$NC" "$*" >&2; }
@@ -64,8 +67,8 @@ command -v stow >/dev/null || {
 # ── Which packages does this profile get? ─────────────────────────────────────
 SHARED_PKGS=(zsh git config)
 case "$PROFILE" in
-  personal) PROFILE_PKGS=(zsh git claude) ;;
-  work) PROFILE_PKGS=(zsh git cursor) ;;
+  personal) PROFILE_PKGS=(zsh claude) ;;
+  work) PROFILE_PKGS=(zsh cursor) ;;
   *)
     err "Unknown profile '$PROFILE' (expected: personal, work)"
     exit 1

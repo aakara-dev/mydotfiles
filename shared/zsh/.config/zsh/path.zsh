@@ -14,12 +14,15 @@ export HOMEBREW_PREFIX="${HOMEBREW_PREFIX:-/opt/homebrew}"
 export HOMEBREW_NO_ANALYTICS=1
 export HOMEBREW_NO_ENV_HINTS=1
 
+export PNPM_HOME="$HOME/Library/pnpm"              # pnpm's global bin dir on macOS
+
 typeset -U path  # deduplicate, preserving first occurrence
 
 path=(
   "$HOME/.local/bin"                              # uv tools, pipx, ad-hoc scripts
   "$HOME/.cargo/bin"                              # Rust
   "$HOME/.uv/bin"                                 # uv-managed tool shims
+  "$PNPM_HOME/bin"
   "$HOMEBREW_PREFIX/bin"
   "$HOMEBREW_PREFIX/sbin"
   "$HOMEBREW_PREFIX/opt/libpq/bin"                # psql/pg_dump without full postgres

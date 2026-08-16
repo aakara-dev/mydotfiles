@@ -8,7 +8,8 @@
 
 # ── SQL ───────────────────────────────────────────────────────────────────────
 sqlfluff                    # SQL linter/formatter (oracle, sparksql, postgres)
-sqlglot                     # SQL parser/transpiler — powers column-level lineage
+# sqlglot is a library with no CLI entrypoint — `uv tool install` refuses it.
+# Pull it into a project venv with `uv add sqlglot` where it's actually used.
 sqllineage                  # table + column lineage from raw SQL
 harlequin                   # SQL IDE in the terminal
 

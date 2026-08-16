@@ -31,7 +31,9 @@ while [[ $# -gt 0 ]]; do
 done
 [[ -z "$PROFILE" ]] && PROFILE="$(bash "$DOTFILES_DIR/scripts/profile.sh" print)"
 
-YELLOW=$'\033[1;33m'; GREEN=$'\033[0;32m'; NC=$'\033[0m'
+YELLOW=$'\033[1;33m'
+GREEN=$'\033[0;32m'
+NC=$'\033[0m'
 info() { printf '%s[info]%s  %s\n' "$YELLOW" "$NC" "$*"; }
 ok() { printf '%s[ok]%s    %s\n' "$GREEN" "$NC" "$*"; }
 
@@ -105,9 +107,11 @@ ok "uv $(uv --version 2>/dev/null || echo '')"
 # ── Python CLIs from the manifest ─────────────────────────────────────────────
 if [[ -f "$DOTFILES_DIR/shared/uv-tools.txt" ]] && command -v uv >/dev/null; then
   info "Installing Python CLIs from shared/uv-tools.txt…"
-  # dbt adapters must be installed into the dbt-core tool, not as separate tools,
-  # so `dbt` resolves one binary that knows about every adapter.
+  # dbt adapters and mkdocs plugins are libraries, not standalone CLIs — `uv tool
+  # install` refuses them ("No executables are provided"). They must be installed
+  # as --with extras of the tool whose entrypoint they extend.
   dbt_extras=()
+  mkdocs_extras=()
   while IFS= read -r line; do
     line="${line%%#*}"
     line="$(echo "$line" | xargs)"
@@ -118,19 +122,31 @@ if [[ -f "$DOTFILES_DIR/shared/uv-tools.txt" ]] && command -v uv >/dev/null; the
         dbt_extras+=(--with "$line")
         continue
         ;;
+      mkdocs) continue ;;
+      mkdocs-material | mkdocstrings*)
+        mkdocs_extras+=(--with "$line")
+        continue
+        ;;
     esac
     uv tool install --quiet "$line" 2>/dev/null && ok "  $line" || info "  $line — failed"
   done <"$DOTFILES_DIR/shared/uv-tools.txt"
 
   if ((${#dbt_extras[@]})); then
-    uv tool install --quiet "${dbt_extras[@]}" dbt-core 2>/dev/null \
-      && ok "  dbt-core ${dbt_extras[*]}" || info "  dbt-core — failed"
+    uv tool install --quiet "${dbt_extras[@]}" dbt-core 2>/dev/null &&
+      ok "  dbt-core ${dbt_extras[*]}" || info "  dbt-core — failed"
+  fi
+  if ((${#mkdocs_extras[@]})); then
+    uv tool install --quiet "${mkdocs_extras[@]}" mkdocs 2>/dev/null &&
+      ok "  mkdocs ${mkdocs_extras[*]}" || info "  mkdocs — failed"
   fi
 fi
 
 # ── Global npm CLIs ───────────────────────────────────────────────────────────
 if [[ -f "$DOTFILES_DIR/shared/npm-tools.txt" ]] && command -v pnpm >/dev/null; then
   info "Installing npm CLIs from shared/npm-tools.txt…"
+  export PNPM_HOME="$HOME/Library/pnpm"
+  mkdir -p "$PNPM_HOME/bin"
+  export PATH="$PNPM_HOME/bin:$PATH"
   while IFS= read -r line; do
     line="${line%%#*}"
     line="$(echo "$line" | xargs)"
@@ -149,9 +165,9 @@ fi
 
 # ── pre-commit hooks for this repo ────────────────────────────────────────────
 if command -v pre-commit >/dev/null; then
-  ( cd "$DOTFILES_DIR" && pre-commit install ) >/dev/null 2>&1 \
-    && ok "pre-commit installed in this repo" \
-    || info "pre-commit install failed — run it manually in $DOTFILES_DIR"
+  (cd "$DOTFILES_DIR" && pre-commit install) >/dev/null 2>&1 &&
+    ok "pre-commit installed in this repo" ||
+    info "pre-commit install failed — run it manually in $DOTFILES_DIR"
 fi
 
 # ── Claude Code (personal profile only) ───────────────────────────────────────
