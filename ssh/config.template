@@ -1,0 +1,69 @@
+# ~/.ssh/config — TEMPLATE. Copy to ~/.ssh/config and fill in real values.
+#
+#     cp ssh/config.template ~/.ssh/config && chmod 600 ~/.ssh/config
+#
+# The real file is NEVER committed: it carries internal hostnames, IP addresses
+# and key filenames. It is also deliberately excluded from stow, because it is
+# genuinely machine-specific.
+#
+# Define Host blocks rather than shell aliases. A Host block makes `ssh <name>`,
+# `scp`, `rsync`, `ProxyJump` and the `sshi` fzf picker all work; a shell alias
+# only helps the one command it wraps.
+
+# ── Global defaults ───────────────────────────────────────────────────────────
+Host *
+    AddKeysToAgent           yes
+    UseKeychain              yes
+    IdentitiesOnly           yes
+    ServerAliveInterval      60
+    ServerAliveCountMax      3
+    Compression              yes
+    # Connection multiplexing — a second session to the same host is instant.
+    ControlMaster            auto
+    ControlPath              ~/.ssh/sockets/%r@%h-%p
+    ControlPersist           600
+    # Never set StrictHostKeyChecking=no globally; scope it per-host below.
+
+# Create the socket directory once:  mkdir -p ~/.ssh/sockets && chmod 700 ~/.ssh/sockets
+
+# ── Git hosting ───────────────────────────────────────────────────────────────
+Host github.com
+    HostName                 github.com
+    User                     git
+    IdentityFile             ~/.ssh/id_ed25519
+
+Host gitlab-work
+    HostName                 <gitlab.your-company.com>
+    User                     git
+    IdentityFile             ~/.ssh/<work_key>
+
+# ── Bastion / jump host ───────────────────────────────────────────────────────
+Host bastion
+    HostName                 <bastion.internal>
+    User                     <username>
+    IdentityFile             ~/.ssh/<bastion_key>
+
+# ── Hosts reached through the bastion ─────────────────────────────────────────
+# ProxyJump keeps the private host off your local routing table entirely.
+Host srv01
+    HostName                 <10.x.x.x>
+    User                     <username>
+    IdentityFile             ~/.ssh/<srv01_key>
+    ProxyJump                bastion
+
+Host smtp-emea
+    HostName                 <10.x.x.x>
+    User                     azureuser
+    IdentityFile             ~/.ssh/<smtp_key>
+
+# ── Ephemeral hosts (CI runners, autoscaled nodes) ────────────────────────────
+# Host keys change every rebuild, so pin the relaxed checking to just these.
+Host runner-*
+    User                     azureuser
+    IdentityFile             ~/.ssh/<runner_key>
+    StrictHostKeyChecking    no
+    UserKnownHostsFile       /dev/null
+
+# ── Kubernetes node access via AKS ────────────────────────────────────────────
+# Prefer `kubectl debug node/<node>` over SSH where possible — it leaves an
+# audit trail and needs no key distribution.

@@ -1,0 +1,110 @@
+# ── Secrets — NEVER commit ────────────────────────────────────────────────────
+# Encrypted *.enc.env files ARE committed. Anything decrypted is not.
+*.dec
+*.dec.env
+secrets.env
+**/secrets/*.env
+!**/secrets/*.enc.env
+!**/secrets/*.env.example
+
+# Age / sops private keys
+*.agekey
+keys.txt
+
+# Legacy plaintext secrets file (pre-sops). Migrate with: scripts/secrets.sh migrate
+Archive/
+zsh/.config/zsh/exports.zsh
+.env
+.env.*
+!.env.example
+!.env.template
+*.pem
+*.key
+*.p12
+*.pfx
+*.cer
+credentials.json
+service-account*.json
+
+# Real SSH config — only the sanitized template is committed
+ssh/config
+ssh/config.reference
+
+# ── Machine-local escape hatch ────────────────────────────────────────────────
+Brewfile.local
+*.local.zsh
+.dotfiles-profile
+
+# ── Claude Code runtime state (must never be linked or committed) ─────────────
+# Claude Code writes all of this into ~/.claude during normal operation.
+.claude/projects/
+.claude/file-history/
+.claude/plans/
+.claude/debug/
+.claude/paste-cache/
+.claude/image-cache/
+.claude/session-env/
+.claude/tasks/
+.claude/shell-snapshots/
+.claude/backups/
+.claude/usage-data/
+.claude/feedback-bundles/
+.claude/sessions/
+.claude/cache/
+.claude/ide/
+.claude/history.jsonl
+.claude/stats-cache.json
+.claude/remote-settings.json
+.claude/policy-limits.json
+.claude/.credentials.json
+.claude/todos/
+.claude/statsig/
+.claude/logs/
+.claude.json
+.claude.json.backup
+# Per-clone Claude Code session settings for THIS repo (not the managed pack)
+/.claude/settings.local.json
+
+# ── Cursor runtime state ──────────────────────────────────────────────────────
+.cursor/skills-cursor/
+.cursor/projects/
+.cursor/plans/
+.cursor/managed/
+cli-config.json
+
+# ── macOS ─────────────────────────────────────────────────────────────────────
+.DS_Store
+._*
+.Spotlight-V100
+.Trashes
+
+# ── Editors ───────────────────────────────────────────────────────────────────
+.idea/
+*.iml
+*.sw[po]
+.vscode/settings.json
+.zed/settings.json
+
+# ── Python ────────────────────────────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+.venv/
+.uv/
+.ruff_cache/
+.mypy_cache/
+.pytest_cache/
+
+# ── Terraform ─────────────────────────────────────────────────────────────────
+**/.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+!*.tfvars.example
+.terraform.lock.hcl
+crash.log
+
+# ── Misc ──────────────────────────────────────────────────────────────────────
+*.log
+*.bak.[0-9]*
+node_modules/
+.dotfiles-path

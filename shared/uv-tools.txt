@@ -1,0 +1,33 @@
+# Python CLIs installed with `uv tool install`, one per line.
+#
+# These land on PATH in ~/.local/bin as isolated tools — they never pollute a
+# project venv, and they are reproducible across both laptops.
+#
+# Applied by scripts/bootstrap.sh. Add a line, re-run bootstrap, done.
+# Comments and blank lines are ignored. Use `pkg[extra]` or `pkg==version` freely.
+
+# ── SQL ───────────────────────────────────────────────────────────────────────
+sqlfluff                    # SQL linter/formatter (oracle, sparksql, postgres)
+sqlglot                     # SQL parser/transpiler — powers column-level lineage
+sqllineage                  # table + column lineage from raw SQL
+harlequin                   # SQL IDE in the terminal
+
+# ── dbt ───────────────────────────────────────────────────────────────────────
+# Installed as one tool with all adapters so `dbt` resolves a single binary.
+dbt-core
+dbt-databricks
+dbt-postgres
+
+# ── Docs ──────────────────────────────────────────────────────────────────────
+mkdocs
+mkdocs-material
+mkdocstrings[python]
+
+# ── Python quality ────────────────────────────────────────────────────────────
+ruff
+mypy
+ipython
+
+# ── Utilities ─────────────────────────────────────────────────────────────────
+httpie                      # also in Brewfile; harmless if both present
+yamllint

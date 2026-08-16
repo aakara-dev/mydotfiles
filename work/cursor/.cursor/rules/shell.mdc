@@ -1,0 +1,12 @@
+---
+description: Safe, shellcheck-friendly bash scripting
+globs: "**/*.sh,**/*.bash,**/*.zsh"
+alwaysApply: false
+---
+
+# Shell
+
+- Start with `#!/usr/bin/env bash` and `set -euo pipefail`.
+- Quote variables; prefer `"${var}"` and arrays over unquoted splitting.
+- Use `$(...)` not backticks; check commands with `command -v`.
+- Include the standard shell file header on new scripts.

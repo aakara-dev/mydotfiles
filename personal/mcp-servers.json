@@ -1,0 +1,77 @@
+{
+  "//": [
+    "Declarative MCP server manifest for Claude Code, applied by scripts/mcp-install.sh.",
+    "",
+    "User-scope MCP servers are stored in ~/.claude.json, which holds OAuth state and",
+    "per-project trust and therefore CANNOT be symlinked into this repo. This file is",
+    "the version-controlled source of truth; the script replays it onto the machine.",
+    "",
+    "Tokens are referenced as ${VAR} and resolved from the sops-encrypted env at",
+    "runtime. Never put a literal credential in here.",
+    "",
+    "Set \"enabled\": false to skip a server without deleting its definition.",
+    "Verify a package name before enabling it — these are the upstream names as of",
+    "writing and they do move."
+  ],
+
+  "servers": {
+    "atlassian": {
+      "enabled": true,
+      "description": "Jira issues + Confluence pages",
+      "requires": ["JIRA_BASE_URL", "JIRA_USER_EMAIL", "JIRA_API_TOKEN"],
+      "config": {
+        "type": "stdio",
+        "command": "uvx",
+        "args": ["mcp-atlassian"],
+        "env": {
+          "JIRA_URL": "${JIRA_BASE_URL}",
+          "JIRA_USERNAME": "${JIRA_USER_EMAIL}",
+          "JIRA_API_TOKEN": "${JIRA_API_TOKEN}",
+          "CONFLUENCE_URL": "${CONFLUENCE_BASE_URL}",
+          "CONFLUENCE_USERNAME": "${JIRA_USER_EMAIL}",
+          "CONFLUENCE_API_TOKEN": "${CONFLUENCE_API_TOKEN}"
+        }
+      }
+    },
+
+    "azure": {
+      "enabled": true,
+      "description": "Azure resource queries via the official Azure MCP server",
+      "requires": [],
+      "config": {
+        "type": "stdio",
+        "command": "npx",
+        "args": ["-y", "@azure/mcp@latest", "server", "start"]
+      }
+    },
+
+    "databricks": {
+      "enabled": false,
+      "description": "Databricks jobs, clusters, and Unity Catalog",
+      "requires": ["DATABRICKS_HOST", "DATABRICKS_TOKEN"],
+      "config": {
+        "type": "stdio",
+        "command": "uvx",
+        "args": ["databricks-mcp"],
+        "env": {
+          "DATABRICKS_HOST": "${DATABRICKS_HOST}",
+          "DATABRICKS_TOKEN": "${DATABRICKS_TOKEN}"
+        }
+      }
+    },
+
+    "postgres": {
+      "enabled": false,
+      "description": "Read-only Postgres schema and query access",
+      "requires": ["POSTGRES_MCP_URL"],
+      "config": {
+        "type": "stdio",
+        "command": "uvx",
+        "args": ["postgres-mcp", "--access-mode=restricted"],
+        "env": {
+          "DATABASE_URI": "${POSTGRES_MCP_URL}"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,21 @@
+---
+description: Jira ticket and Confluence page conventions
+alwaysApply: false
+---
+
+# Jira / Confluence
+
+- Ticket titles state the outcome, not the activity: "Orders mart returns
+  duplicate rows after backfill", not "Investigate orders issue".
+- Every story needs acceptance criteria written as verifiable statements
+  (Given/When/Then, or a checklist a reviewer can tick off). "Works correctly" is
+  not acceptance criteria.
+- Bugs need: observed behaviour, expected behaviour, reproduction steps,
+  environment, and blast radius (who is affected right now).
+- Link the ticket to the MR and the MR to the ticket. Branch names carry the key:
+  `feature/PROJ-123-short-slug` — `jstart PROJ-123` does this for you.
+- Never paste logs containing credentials, connection strings, PII, or internal
+  IPs into a ticket or a Confluence page. Redact first.
+- Estimate in the team's existing unit; do not invent a new scale.
+- For Confluence, lead with the summary and the decision. Detail goes below the
+  fold — most readers only read the first screen.

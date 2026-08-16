@@ -1,0 +1,33 @@
+---
+description: Standard file headers for new source files across languages
+alwaysApply: true
+---
+
+# File headers
+
+Every new source file must start with a language-appropriate header. Templates live in `~/.cursor/templates/headers/`.
+
+Resolve fields in order: project `.cursor/identity.json` → `~/.cursor/identity.json` → `git config` → defaults (`Rajnish.Kumar` / `rajnish.kumar@iqvia.com`).
+
+- `@File` = basename
+- `@Date` = local time like `Aug 06, 11:56:56`
+- `@Project` = git root basename (else cwd basename)
+- `@Author` / `@MailTo` from identity
+
+## Python
+
+```python
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+@File           :   load_example.py
+@Date           :   Aug 06, 11:56:56
+@Author         :   Rajnish.Kumar
+@MailTo         :   rajnish.kumar@iqvia.com
+@Project        :   lion
+"""
+```
+
+Use matching comment styles for shell (`#`), Scala/TS/JS (`/** */`), SQL (`--`), YAML/Dockerfile/Terraform (`#`).
+
+Do not rewrite an existing header. Skip markdown, lockfiles, JSON data, binaries, and vendored dirs.

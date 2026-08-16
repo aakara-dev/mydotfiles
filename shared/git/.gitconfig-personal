@@ -1,0 +1,21 @@
+# Personal identity. Included by ~/.gitconfig for repos under ~/dev/, and as the
+# profile default on the personal machine (via ~/.gitconfig-profile).
+#
+# This file is committed — it contains an identity, not a secret.
+
+[user]
+    name = Aakara
+    email = aakara.dev@gmail.com
+
+[github]
+    user = aakara
+
+# Personal repos use SSH.
+[url "git@github.com:"]
+    insteadOf = https://github.com/
+
+# Uncomment once a signing key is configured on this machine:
+# [user]
+#     signingkey = <key-id>
+# [commit]
+#     gpgsign = true

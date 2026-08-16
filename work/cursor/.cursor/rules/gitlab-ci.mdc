@@ -1,0 +1,12 @@
+---
+description: GitLab CI/CD pipeline conventions for GitLab Dedicated
+globs: "**/.gitlab-ci.yml,**/*.gitlab-ci.yml"
+alwaysApply: false
+---
+
+# GitLab CI
+
+- Use reusable templates/includes; pin image tags.
+- Cache wisely (`uv`/`pip`/`npm`); fail fast on lint/test before deploy.
+- Prefer protected CI variables for secrets; never echo them.
+- Keep jobs idempotent; separate build / test / deploy stages clearly.

@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "hooks": {
+    "afterFileEdit": [
+      {
+        "command": "./hooks/ensure-file-header.py"
+      }
+    ],
+    "beforeShellExecution": [
+      {
+        "command": "./hooks/block-destructive.py"
+      }
+    ],
+    "beforeReadFile": [
+      {
+        "command": "./hooks/secret-path-guard.py"
+      }
+    ],
+    "beforeSubmitPrompt": [
+      {
+        "command": "./hooks/secret-prompt-guard.py"
+      }
+    ]
+  }
+}

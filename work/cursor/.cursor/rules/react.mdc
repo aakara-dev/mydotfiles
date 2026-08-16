@@ -1,0 +1,12 @@
+---
+description: React and frontend component conventions
+globs: "**/*.tsx,**/*.jsx,**/*.css"
+alwaysApply: false
+---
+
+# React
+
+- Prefer functional components and modern React patterns used in the repo.
+- Keep components focused; colocate styles when the project already does.
+- Include the standard JS/TS header (`/** ... */`) on new source files.
+- Do not invent a new design system; match existing UI patterns.

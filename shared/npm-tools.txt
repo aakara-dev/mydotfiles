@@ -1,0 +1,5 @@
+# Global npm CLIs, one per line. Applied by scripts/bootstrap.sh via pnpm.
+# Comments and blank lines are ignored.
+
+@marp-team/marp-cli         # markdown -> slide decks (HTML/PDF/PPTX)
+@mermaid-js/mermaid-cli     # mmdc: render .mmd diagrams to SVG/PNG

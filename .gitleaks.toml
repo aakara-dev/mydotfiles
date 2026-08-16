@@ -1,0 +1,23 @@
+# gitleaks configuration — extends the built-in ruleset.
+#
+# The defaults already detect GitLab PATs (glpat-), Azure client secrets and AD
+# credentials, JWTs, and PEM private keys, so no custom rules are needed.
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "sops-encrypted files are safe by construction; their age recipient block is PEM-armored and can look like a private key to the default rules"
+paths = [
+  '''.*\.enc\.env$''',
+  '''^\.sops\.yaml$''',
+]
+
+[[allowlists]]
+description = "documentation and templates use obvious placeholders"
+regexes = [
+  '''PLACEHOLDER''',
+  '''<your-.*>''',
+  '''xxxxxxxx''',
+  '''CHANGEME''',
+]

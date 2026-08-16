@@ -1,0 +1,43 @@
+{
+  "permissions": {
+    "allow": [
+      "Shell(uv **)",
+      "Shell(python **)",
+      "Shell(python3 **)",
+      "Shell(glab **)",
+      "Shell(git **)",
+      "Shell(kubectl **)",
+      "Shell(helm **)",
+      "Shell(az **)",
+      "Shell(databricks **)",
+      "Shell(docker **)",
+      "Shell(nerdctl **)",
+      "Shell(terraform **)",
+      "Shell(jq **)",
+      "Shell(yq **)",
+      "Shell(rg **)",
+      "Shell(ls **)",
+      "Shell(cat **)",
+      "Shell(head **)",
+      "Shell(tail **)",
+      "Shell(pwd)",
+      "Shell(which **)",
+      "Shell(command -v **)"
+    ],
+    "deny": [
+      "Shell(rm -rf /)",
+      "Shell(rm -rf /*)",
+      "Shell(git push --force* main)",
+      "Shell(git push --force* master)",
+      "Shell(git push -f* main)",
+      "Shell(git push -f* master)"
+    ]
+  },
+  "approvalMode": "allowlist",
+  "editor": {
+    "defaultBehavior": "agent"
+  },
+  "display": {
+    "showStatusIndicators": true
+  }
+}
