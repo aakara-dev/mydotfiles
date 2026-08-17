@@ -1,0 +1,6 @@
+# Ghostty config — https://ghostty.org/docs/config/reference
+#
+# font-family must be a Nerd Font (PUA glyph coverage) or prompt icons from
+# starship.toml (shared/config/.config/starship.toml) render as missing boxes.
+# MesloLGM Nerd Font Mono ships via the font-meslo-lg-nerd-font brew cask.
+font-family = "MesloLGM Nerd Font Mono"

@@ -16,7 +16,13 @@ export HOMEBREW_NO_ENV_HINTS=1
 
 export PNPM_HOME="$HOME/Library/pnpm"              # pnpm's global bin dir on macOS
 
-typeset -U path  # deduplicate, preserving first occurrence
+typeset -gU path  # deduplicate, preserving first occurrence
+# -g is required: this file is sourced from inside the _load() function in
+# .zshrc, so a bare `typeset -U path` would shadow path/PATH as LOCAL to
+# that function call — the whole PATH built below would vanish the instant
+# _load() returns, leaving whatever minimal PATH path_helper set up (no
+# ~/.local/bin, ~/.cargo/bin, etc). That's why a new terminal window needs
+# `claude` on PATH manually even though this file looks correct.
 
 path=(
   "$HOME/.local/bin"                              # uv tools, pipx, ad-hoc scripts
