@@ -11,8 +11,11 @@ DOTFILES_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 QUIET=0
 [[ "${1:-}" == "--quiet" ]] && QUIET=1
 
-GREEN=$'\033[0;32m'; YELLOW=$'\033[1;33m'; RED=$'\033[0;31m'
-BOLD=$'\033[1m'; NC=$'\033[0m'
+GREEN=$'\033[0;32m'
+YELLOW=$'\033[1;33m'
+RED=$'\033[0;31m'
+BOLD=$'\033[1m'
+NC=$'\033[0m'
 TILDE='~'
 
 FAILURES=0
@@ -78,7 +81,7 @@ fi
 if [[ -L "$HOME/.gitconfig-profile" ]]; then
   pass "git identity default -> $(basename "$(readlink "$HOME/.gitconfig-profile")")"
 else
-  fail "~/.gitconfig-profile missing — git identity will be unset"
+  fail "$HOME/.gitconfig-profile missing — git identity will be unset"
 fi
 
 # ── Agent runtime state must NOT be in the repo ───────────────────────────────
@@ -108,48 +111,12 @@ for dir in "$HOME/dev" "$HOME/onedrive"; do
   [[ -n "$e" ]] && pass "$dir -> $e"
 done
 
-# ── Secrets ───────────────────────────────────────────────────────────────────
-section "Secrets"
-KEY_FILE="${SOPS_AGE_KEY_FILE:-$HOME/.config/sops/age/keys.txt}"
-if command -v sops >/dev/null; then
-  pass "sops $(sops --version 2>/dev/null | head -1 | awk '{print $2}')"
-else
-  fail "sops not installed"
-fi
-
-if [[ -r "$KEY_FILE" ]]; then
-  perms="$(stat -f '%Lp' "$KEY_FILE" 2>/dev/null)"
-  if [[ "$perms" == "600" ]]; then
-    pass "age key present, mode 600"
-  else
-    warn "age key mode is $perms — should be 600 (chmod 600 '$KEY_FILE')"
-  fi
-else
-  fail "no age key at $KEY_FILE (run: scripts/secrets.sh init)"
-fi
-
-for scope in shared "$PROFILE"; do
-  f="$DOTFILES_DIR/$scope/secrets/$scope.enc.env"
-  if [[ ! -f "$f" ]]; then
-    warn "$scope secrets not created yet (scripts/secrets.sh edit $scope)"
-  elif (cd "$DOTFILES_DIR" && sops decrypt --input-type dotenv --output-type dotenv \
-    "${f#"$DOTFILES_DIR"/}" >/dev/null 2>&1); then
-    pass "$scope secrets decrypt OK"
-  else
-    fail "$scope secrets cannot be decrypted on this machine (add its key to .sops.yaml, then: secrets.sh rekey)"
-  fi
-done
-
-if grep -q 'PLACEHOLDER' "$DOTFILES_DIR/.sops.yaml" 2>/dev/null; then
-  warn ".sops.yaml still contains PLACEHOLDER keys — run scripts/secrets.sh init"
-fi
-
 # ── Plaintext secret sweep ────────────────────────────────────────────────────
 section "Plaintext secret sweep"
 # agent-lib/guards.py holds the detection patterns themselves, and docs/ shows
 # fake examples of them — both would otherwise match every sweep forever.
 hits="$(grep -rIl --exclude-dir=.git --exclude-dir=docs \
-  --exclude='*.enc.env' --exclude='.gitleaks.toml' --exclude='guards.py' \
+  --exclude='.gitleaks.toml' --exclude='guards.py' \
   -E 'glpat-[A-Za-z0-9_-]{20}|-----BEGIN [A-Z ]*PRIVATE KEY-----|AccountKey=[A-Za-z0-9+/=]{40}' \
   "$DOTFILES_DIR" 2>/dev/null || true)"
 if [[ -n "$hits" ]]; then
@@ -247,7 +214,7 @@ if command -v brew >/dev/null; then
       pass "$(basename "$(dirname "$f")")/Brewfile satisfied"
     else
       n="$(brew bundle check --file="$f" 2>&1 | grep -c '^' || echo '?')"
-      warn "$(basename "$(dirname "$f")")/Brewfile has missing packages — run: ./install.sh bootstrap"
+      warn "$(basename "$(dirname "$f")")/Brewfile has $n missing package(s) — run: ./install.sh bootstrap"
     fi
   done
 fi

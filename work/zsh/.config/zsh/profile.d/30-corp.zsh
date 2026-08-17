@@ -5,7 +5,7 @@
 [[ -r "$HOME/.local/bin/env" ]] && source "$HOME/.local/bin/env"
 
 # ── Azure defaults ────────────────────────────────────────────────────────────
-# Uncomment and set AZURE_SUBSCRIPTION_ID in work.enc.env to pin a subscription.
+# Uncomment and set AZURE_SUBSCRIPTION_ID in ~/.zshrc.local to pin a subscription.
 # [[ -n "${AZURE_SUBSCRIPTION_ID:-}" ]] && az account set --subscription "$AZURE_SUBSCRIPTION_ID" 2>/dev/null
 
 # ── kubectl defaults ──────────────────────────────────────────────────────────
@@ -13,7 +13,7 @@
 # kubectl config set-context --current --namespace=airflow 2>/dev/null
 
 # ── Databricks ────────────────────────────────────────────────────────────────
-# DATABRICKS_HOST / DATABRICKS_TOKEN come from work.enc.env.
+# DATABRICKS_HOST / DATABRICKS_TOKEN come from ~/.zshrc.local.
 # Switch profiles interactively with `dbrprofile` (functions.zsh).
 
 # ── Long-lived venvs ──────────────────────────────────────────────────────────

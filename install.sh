@@ -9,7 +9,6 @@
 #   ./install.sh bootstrap                 packages only
 #   ./install.sh link                      symlinks only
 #   ./install.sh macos                     macOS defaults only
-#   ./install.sh secrets                   set up the age key
 #   ./install.sh mcp                       apply the MCP manifest (personal only)
 #   ./install.sh doctor                    health check
 #
@@ -20,8 +19,11 @@ set -euo pipefail
 DOTFILES_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 export DOTFILES="$DOTFILES_DIR"
 
-YELLOW=$'\033[1;33m'; GREEN=$'\033[0;32m'; RED=$'\033[0;31m'
-BOLD=$'\033[1m'; NC=$'\033[0m'
+YELLOW=$'\033[1;33m'
+GREEN=$'\033[0;32m'
+RED=$'\033[0;31m'
+BOLD=$'\033[1m'
+NC=$'\033[0m'
 info() { printf '%s[info]%s  %s\n' "$YELLOW" "$NC" "$*"; }
 ok() { printf '%s[ok]%s    %s\n' "$GREEN" "$NC" "$*"; }
 err() { printf '%s[err]%s   %s\n' "$RED" "$NC" "$*" >&2; }
@@ -57,7 +59,7 @@ while [[ $# -gt 0 ]]; do
       usage
       exit 0
       ;;
-    bootstrap | link | macos | secrets | mcp | doctor | all) STEP="$1" ;;
+    bootstrap | link | macos | mcp | doctor | all) STEP="$1" ;;
     *)
       err "Unknown argument: $1"
       usage
@@ -108,7 +110,6 @@ run_step() {
     bootstrap) bash "$DOTFILES_DIR/scripts/bootstrap.sh" --profile "$PROFILE" ;;
     link) bash "$DOTFILES_DIR/scripts/link.sh" --profile "$PROFILE" ;;
     macos) bash "$DOTFILES_DIR/scripts/macos.sh" ;;
-    secrets) bash "$DOTFILES_DIR/scripts/secrets.sh" init ;;
     mcp) bash "$DOTFILES_DIR/scripts/mcp-install.sh" ;;
     doctor) bash "$DOTFILES_DIR/scripts/doctor.sh" ;;
     *)
@@ -142,30 +143,25 @@ cat <<EOF
 
   Next steps:
 
-    1. Set up secrets (first machine, or a new one):
-         ./install.sh secrets          # generates this machine's age key
-       Then paste the printed public key into .sops.yaml and run:
-         scripts/secrets.sh rekey
-
-    2. Add your secret values:
-         scripts/secrets.sh edit shared
-         scripts/secrets.sh edit $PROFILE
+    1. Add any credentials (JIRA/Confluence tokens, etc.) to ~/.zshrc.local —
+       machine-local, never committed:
+         export JIRA_API_TOKEN=...
 
 EOF
 
 if [[ "$PROFILE" == "personal" ]]; then
   cat <<EOF
-    3. Wire up MCP servers for Claude Code:
+    2. Wire up MCP servers for Claude Code:
          ./install.sh mcp
 
 EOF
 fi
 
 cat <<EOF
-    4. Verify everything:
+    3. Verify everything:
          ./install.sh doctor
 
-    5. Reload your shell:
+    4. Reload your shell:
          exec zsh
 
 EOF

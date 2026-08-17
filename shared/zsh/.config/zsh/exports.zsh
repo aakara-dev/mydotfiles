@@ -1,10 +1,7 @@
 # exports.zsh — NON-SECRET environment only. This file IS committed.
 #
-# Secrets live in sops-encrypted files and are loaded by secrets.zsh:
-#   shared/secrets/shared.enc.env
-#   personal/secrets/personal.enc.env   (personal profile)
-#   work/secrets/work.enc.env           (work profile)
-# Edit them with: secrets edit shared|personal|work
+# Secrets do not live in this repo. Export them in ~/.zshrc.local — machine-
+# local, outside the repo, never committed, loaded last by .zshrc.
 #
 # Nothing in this file may contain a token, password, key, or connection string.
 

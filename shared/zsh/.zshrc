@@ -2,7 +2,10 @@
 # Edit the source: $DOTFILES/shared/zsh/.zshrc, then `reload`.
 #
 # Load order (later layers override earlier ones):
-#   path → exports → secrets → aliases → functions → modules/* → profile.d/* → ~/.zshrc.local
+#   path → exports → aliases → functions → modules/* → profile.d/* → ~/.zshrc.local
+#
+# Secrets (JIRA/Confluence tokens, etc.) are NOT stored in this repo. Export
+# them in ~/.zshrc.local, which is machine-local and loaded last, never committed.
 
 # Where the repo actually lives. link.sh writes ~/.dotfiles-path at install time,
 # so the clone can sit anywhere — you are not required to clone to a fixed path.
@@ -54,7 +57,6 @@ _load "$ZSH/oh-my-zsh.sh"
 
 # ── Config layers ─────────────────────────────────────────────────────────────
 _load "$ZSH_CONF/exports.zsh"    # non-secret env (committed)
-_load "$ZSH_CONF/secrets.zsh"    # sops+age loader (values never committed)
 _load "$ZSH_CONF/aliases.zsh"
 _load "$ZSH_CONF/functions.zsh"
 

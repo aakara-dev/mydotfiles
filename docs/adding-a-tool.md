@@ -44,7 +44,7 @@ can override.
   A machine without the tool must still open a clean shell.
 - **Never hardcode `/opt/homebrew`** — use `${HOMEBREW_PREFIX}`. The work laptop
   is Apple Silicon today; the fallback matters for anything else.
-- **No credentials.** Non-secret defaults only; secrets go in sops.
+- **No credentials.** Non-secret defaults only; secrets go in `~/.zshrc.local`.
 - Numbered prefixes (`10-`, `20-`) control load order within `profile.d/`.
 
 ## Add a Python CLI
@@ -139,8 +139,8 @@ scripts/mcp-install.sh              # apply
 claude mcp list                     # verify
 ```
 
-Reference credentials as `${VAR}` — resolved from the sops-loaded environment,
-never written into the config.
+Reference credentials as `${VAR}` — resolved from the environment (set in
+`~/.zshrc.local`), never written into the config.
 
 ## Add a file-header language
 
@@ -152,13 +152,11 @@ Both agents pick it up — the template directory and the mapping are shared.
 
 ## Add a machine
 
-See [secrets.md](secrets.md#one-time-setup-per-machine). Short version:
-`./install.sh secrets` → paste the public key into `.sops.yaml` →
-`scripts/secrets.sh rekey` → commit → pull.
+Clone the repo, run `./install.sh`, and add any credentials to that machine's
+`~/.zshrc.local`. See [secrets.md](secrets.md).
 
 If it is a third *kind* of machine (not personal/work), add a profile:
 
-1. `mkdir -p newprofile/{zsh/.config/zsh/profile.d,git,secrets}`
+1. `mkdir -p newprofile/{zsh/.config/zsh/profile.d,git}`
 2. Add `newprofile` to `VALID` in `scripts/profile.sh`
 3. Add a case to `PROFILE_PKGS` in `scripts/link.sh`
-4. Add a `creation_rules` entry in `.sops.yaml`

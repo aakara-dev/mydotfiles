@@ -8,7 +8,8 @@ Profile-layered macOS dotfiles for two machines:
 | `work` | MacBook Pro M4 (Jamf) | Cursor | Rancher Desktop | Rajnish.Kumar |
 
 One repo, cloned to both. `shared/` holds everything common; `personal/` and
-`work/` add only what differs. Secrets are sops+age encrypted **in** the repo.
+`work/` add only what differs. Secrets never live in the repo — see
+[Secrets](#secrets).
 
 ---
 
@@ -22,7 +23,6 @@ git clone <your-remote> ~/.mydotfiles        # any path works — see note below
 cd ~/.mydotfiles
 
 ./install.sh --profile personal              # or: --profile work
-./install.sh secrets                         # prints this machine's age public key
 ```
 
 > The clone can live anywhere. `link.sh` records the repo path in
@@ -30,19 +30,10 @@ cd ~/.mydotfiles
 > symlink), so `$DOTFILES` is always correct even if the two laptops keep the
 > repo in different places.
 
-Then paste the printed public key into `.sops.yaml`, and from a machine that
-already holds the secrets:
+Add any credentials to `~/.zshrc.local` (machine-local, never committed — see
+[Secrets](#secrets)), then:
 
 ```bash
-scripts/secrets.sh rekey                     # re-wrap so the new machine can decrypt
-git commit -am "add <machine> age key" && git push
-```
-
-Back on the new laptop:
-
-```bash
-git pull
-scripts/secrets.sh edit shared               # verify you can decrypt
 ./install.sh mcp                             # personal only — wires up MCP servers
 ./install.sh doctor                          # verify everything
 exec zsh
@@ -83,8 +74,8 @@ mv ~/.zshrc.bak.20260815193905 ~/.zshrc      # restore one if you change your mi
 
 ### Adding a third machine
 
-`./install.sh secrets` → paste key into `.sops.yaml` → `scripts/secrets.sh rekey`
-→ commit → pull on the new machine.
+Clone, `./install.sh`, paste credentials into that machine's `~/.zshrc.local`.
+No key exchange, no repo-side setup.
 
 ---
 
@@ -93,34 +84,33 @@ mv ~/.zshrc.bak.20260815193905 ~/.zshrc      # restore one if you change your mi
 ```
 .
 ├── install.sh                    entrypoint — --profile, --check, or a single step
-├── .sops.yaml                    which age key decrypts which secrets
 │
 ├── shared/                       linked on BOTH machines
 │   ├── Brewfile                  core CLI, TUI, data, docs, JVM/Scala
 │   ├── uv-tools.txt              Python CLIs (dbt, sqlfluff, harlequin, …)
 │   ├── npm-tools.txt             marp, mermaid
-│   ├── zsh/                      .zshrc + .config/zsh/{path,exports,secrets,aliases,functions}
+│   ├── zsh/                      .zshrc + .config/zsh/{path,exports,aliases,functions}
 │   │   └── .config/zsh/modules/  one file per tool — AUTO-DISCOVERED
 │   ├── git/                      .gitconfig + per-identity includes
 │   ├── config/                   starship, and other ~/.config payloads
 │   ├── templates/headers/        file-header templates — ONE copy, both agents
-│   ├── agent-lib/                guard + header logic shared by both agent packs
-│   └── secrets/shared.enc.env    sops-encrypted
+│   └── agent-lib/                guard + header logic shared by both agent packs
 │
 ├── personal/                     M3 only
 │   ├── claude/.claude/           CLAUDE.md, settings.json, skills, agents, hooks
 │   ├── mcp-servers.json          MCP manifest (applied by scripts/mcp-install.sh)
-│   ├── zsh/…/profile.d/          personal-only shell config
-│   └── secrets/personal.enc.env
+│   └── zsh/…/profile.d/          personal-only shell config
 │
 ├── work/                         M4 only
 │   ├── cursor/.cursor/           rules, skills, hooks
-│   ├── zsh/…/profile.d/          work-only shell config
-│   └── secrets/work.enc.env
+│   └── zsh/…/profile.d/          work-only shell config
 │
-└── scripts/                      bootstrap link macos profile secrets doctor
+└── scripts/                      bootstrap link macos profile doctor
                                   mcp-install new-module new-skill uninstall
 ```
+
+Secrets (JIRA/Confluence tokens, cloud keys, DB passwords) live in
+`~/.zshrc.local` — outside the repo, never committed. See [Secrets](#secrets).
 
 ---
 
@@ -128,12 +118,9 @@ mv ~/.zshrc.bak.20260815193905 ~/.zshrc      # restore one if you change your mi
 
 | Command | What it does |
 |---------|--------------|
-| `./install.sh doctor` | health check — symlinks, secrets, tools, brew drift, shell startup time |
+| `./install.sh doctor` | health check — symlinks, tools, brew drift, shell startup time |
 | `./install.sh --check` | dry run; changes nothing |
 | `reload` | restart the shell with new config |
-| `secrets edit shared` | decrypt → `$EDITOR` → re-encrypt |
-| `secrets audit` | list secret variable **names** (never values) |
-| `secrets-reload` | re-read secrets in the current shell |
 | `scripts/new-module.sh <tool>` | scaffold a new shell module |
 | `scripts/new-skill.sh <name>` | scaffold an agent skill for both packs |
 | `uvenv` | create/attach the central venv for this project |
@@ -201,24 +188,18 @@ See [docs/python-venvs.md](docs/python-venvs.md).
 
 ### Secrets
 
-Encrypted files are committed; the age private key never is.
+Not stored in the repo at all — plaintext or encrypted. Export credentials in
+`~/.zshrc.local`, a machine-local file outside the repo that `.zshrc` loads
+last:
 
 ```bash
-scripts/secrets.sh init      # once per machine — generates the key, prints the public half
-scripts/secrets.sh status    # which scopes this machine can decrypt
-scripts/secrets.sh edit work
+# ~/.zshrc.local
+export JIRA_API_TOKEN=...
+export DATABRICKS_TOKEN=...
 ```
 
-Scoping: `personal.enc.env` decrypts only on the M3, `work.enc.env` only on the
-M4, `shared.enc.env` on both. Widen a scope by adding a key to that rule in
-`.sops.yaml` and running `scripts/secrets.sh rekey`.
-
-Loading is lazy by default — the vars are only needed by `az`, `databricks`,
-`terraform` and friends, so those commands are wrapped and the decrypt happens on
-first use. Set `DOTFILES_SECRETS_MODE=cached|eager|off` to change that.
-
-**Back up `~/.config/sops/age/keys.txt`.** Without it, the encrypted files are
-unrecoverable.
+`.gitignore` and a pre-commit hook both refuse any `.env` file that tries to
+enter a commit, as a backstop.
 
 See [docs/secrets.md](docs/secrets.md).
 
@@ -243,8 +224,7 @@ See [docs/agents.md](docs/agents.md).
 
 ## Docs
 
-- [docs/secrets.md](docs/secrets.md) — sops+age, adding a machine, rotation
-- [docs/secret-rotation.md](docs/secret-rotation.md) — **action required**: credentials that leaked to disk
+- [docs/secrets.md](docs/secrets.md) — where credentials live and how MCP servers pick them up
 - [docs/python-venvs.md](docs/python-venvs.md) — the central venv model and IDE setup
 - [docs/agents.md](docs/agents.md) — what each agent pack provides
 - [docs/adding-a-tool.md](docs/adding-a-tool.md) — extending the setup

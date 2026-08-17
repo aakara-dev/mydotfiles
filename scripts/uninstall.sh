@@ -6,7 +6,7 @@
 #   scripts/uninstall.sh --all            both
 #   scripts/uninstall.sh --dry-run …      show what would happen
 #
-# Never touches: ~/.venvs, your age key, ~/.ssh, Claude Code / Cursor runtime
+# Never touches: ~/.venvs, ~/.zshrc.local, ~/.ssh, Claude Code / Cursor runtime
 # state, or any *.bak.* file created during install.
 set -euo pipefail
 
@@ -85,6 +85,6 @@ fi
 echo
 echo "Left untouched on purpose:"
 echo "  ~/.venvs                       your central virtualenvs"
-echo "  ~/.config/sops/age/keys.txt    your age private key"
+echo "  ~/.zshrc.local                 machine-local env, incl. credentials"
 echo "  ~/.ssh                         never managed by this repo"
 echo "  ~/.claude, ~/.cursor           agent runtime state and history"

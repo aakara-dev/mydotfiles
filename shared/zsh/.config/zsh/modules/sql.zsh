@@ -1,6 +1,6 @@
 # sql.zsh — Postgres and Oracle clients
 #
-# Connection details come from the sops-encrypted env (PGHOST/PGUSER/... and
+# Connection details come from ~/.zshrc.local (PGHOST/PGUSER/... and
 # ORACLE_* ). Nothing here contains a credential.
 
 # ── Postgres ──────────────────────────────────────────────────────────────────

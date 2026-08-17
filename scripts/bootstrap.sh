@@ -178,4 +178,4 @@ fi
 
 echo
 ok "Bootstrap complete for profile '$PROFILE'."
-info "Next: ./install.sh link  (then: scripts/secrets.sh init)"
+info "Next: ./install.sh link"

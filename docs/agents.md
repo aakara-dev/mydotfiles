@@ -94,7 +94,8 @@ scripts/mcp-install.sh --list
 scripts/mcp-install.sh
 ```
 
-Credentials are `${VAR}` references resolved from the sops-loaded environment.
+Credentials are `${VAR}` references resolved from the environment — set them
+in `~/.zshrc.local`.
 
 ## Cursor (work)
 

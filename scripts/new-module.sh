@@ -51,8 +51,7 @@ command -v $TOOL &>/dev/null || return 0
 # source "\${HOMEBREW_PREFIX:-/opt/homebrew}/share/zsh/site-functions/_$TOOL" 2>/dev/null || true
 
 # ── Environment ───────────────────────────────────────────────────────────────
-# Non-secret defaults only. Credentials belong in the sops-encrypted env —
-# add them with: secrets edit shared
+# Non-secret defaults only. Credentials belong in ~/.zshrc.local, never here.
 # export ${TOOL:u}_CONFIG="\$XDG_CONFIG_HOME/$TOOL/config"
 
 # ── Aliases ───────────────────────────────────────────────────────────────────

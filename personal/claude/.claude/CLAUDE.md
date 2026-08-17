@@ -32,8 +32,10 @@ Non-negotiable, and enforced by hooks and pre-commit:
 
 - Never commit, log, echo, or paste secrets: `.env` contents, tokens, passwords,
   connection strings, private keys, kubeconfigs, SAS URLs with signatures.
-- Secrets in this setup live in sops+age encrypted `*.enc.env` files. Reference a
-  variable **by name** (`$DATABRICKS_TOKEN`), never by value.
+- Secrets (JIRA/Confluence tokens, API keys, etc.) do not live in this repo at
+  all — they're exported in `~/.zshrc.local`, a machine-local file outside the
+  repo that's never committed. Reference a variable **by name**
+  (`$DATABRICKS_TOKEN`), never by value.
 - Prefer Key Vault, sealed-secrets, or CI variables. Redact in examples with
   `<REDACTED>`.
 - If a secret appears in context, say so and do not repeat it verbatim.

@@ -74,7 +74,7 @@ while IFS= read -r name; do
 
   if ((${#missing[@]})); then
     echo "WARN     $name  — unset: ${missing[*]}"
-    echo "         run 'secrets edit shared' to add them, then re-run this script"
+    echo "         export them in ~/.zshrc.local, then re-run this script"
   fi
 
   if grep -q "^$name\b" <<<"$installed" 2>/dev/null; then
@@ -94,5 +94,5 @@ done < <(jq -r '.servers | keys[]' "$MANIFEST")
 
 echo
 echo "Done. Verify with: claude mcp list"
-echo "Note: \${VAR} references resolve from the environment at server start, so the"
-echo "      sops-loaded secrets must be present in the shell that launches Claude."
+echo "Note: \${VAR} references resolve from the environment at server start, so"
+echo "      tokens set in ~/.zshrc.local must be present in the shell that launches Claude."

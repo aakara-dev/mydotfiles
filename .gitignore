@@ -1,17 +1,12 @@
 # ── Secrets — NEVER commit ────────────────────────────────────────────────────
-# Encrypted *.enc.env files ARE committed. Anything decrypted is not.
+# Secrets do not live in this repo at all. Export them in ~/.zshrc.local
+# (machine-local, lives outside the repo, loaded last by .zshrc).
 *.dec
 *.dec.env
 secrets.env
 **/secrets/*.env
-!**/secrets/*.enc.env
 !**/secrets/*.env.example
 
-# Age / sops private keys
-*.agekey
-keys.txt
-
-# Legacy plaintext secrets file (pre-sops). Migrate with: scripts/secrets.sh migrate
 Archive/
 zsh/.config/zsh/exports.zsh
 .env

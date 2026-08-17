@@ -1,6 +1,6 @@
 # jira.zsh — Jira + Confluence from the terminal (ankitpokhrel/jira-cli)
 #
-# Credentials come from the sops-encrypted env, never from this file:
+# Credentials come from ~/.zshrc.local, never from this file:
 #   JIRA_API_TOKEN, JIRA_BASE_URL, JIRA_USER_EMAIL, CONFLUENCE_API_TOKEN,
 #   CONFLUENCE_BASE_URL
 # Configure once per machine with: jira init

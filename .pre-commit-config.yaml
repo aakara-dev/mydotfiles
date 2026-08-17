@@ -24,7 +24,7 @@ repos:
       # as errors. Exclude the zsh module tree; the .sh scripts are still linted.
       - id: shellcheck
         args: [--severity=warning, --external-sources]
-        exclude: ^(shared|personal|work)/zsh/.*\.zsh$
+        exclude: ^(shared|personal|work)/zsh/.*\.zsh(rc)?$
 
   - repo: https://github.com/scop/pre-commit-shfmt
     rev: v3.10.0-2
@@ -57,9 +57,9 @@ repos:
   # ── Local guards ────────────────────────────────────────────────────────────
   - repo: local
     hooks:
-      # Refuse any staged .env that is not sops-encrypted. Belt and braces on
-      # top of .gitignore — this is the rule that stops a decrypted file from
-      # ever reaching a commit.
+      # Secrets never live in this repo — see ~/.zshrc.local. Belt and braces
+      # on top of .gitignore — this is the rule that stops a plaintext .env
+      # from ever reaching a commit.
       - id: no-plaintext-env
         name: block plaintext .env files
         entry: scripts/hooks/no-plaintext-env.sh
