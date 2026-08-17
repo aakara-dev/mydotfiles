@@ -53,6 +53,27 @@ plugins=(
 # zoxide, direnv, atuin and starship are initialised below via eval — not omz plugins.
 # uv has no omz plugin; its completions load in modules/python.zsh.
 
+# oh-my-zsh.sh calls compinit itself, uncached (full security audit + rescan
+# every startup) — and plugins sourced later in oh-my-zsh.sh call `compdef`
+# inline, so compinit must have genuinely run by the time it does. Wrap it so
+# OUR freshness check picks -C vs. a full rebuild; this becomes the only real
+# compinit call for the whole shell (oh-my-zsh's internal call triggers it).
+#
+# The `(#q...)` glob-qualifier form below needs EXTENDED_GLOB — without it,
+# zsh doesn't error, it just silently treats the whole expression as always
+# non-empty, so the "stale" branch always wins and every shell does a full
+# rebuild. (That's exactly what was happening here before this was added.)
+setopt EXTENDED_GLOB
+compinit() {
+  unfunction compinit
+  autoload -Uz compinit
+  local dump="${ZSH_COMPDUMP:-${ZDOTDIR:-$HOME}/.zcompdump}"
+  if [[ -n ${dump}(#qN.mh+24) ]]; then
+    compinit -d "$dump"
+  else
+    compinit -C -d "$dump"
+  fi
+}
 _load "$ZSH/oh-my-zsh.sh"
 
 # ── Config layers ─────────────────────────────────────────────────────────────
@@ -69,16 +90,8 @@ for _f in "$ZSH_CONF"/profile.d/*.zsh(N); do source "$_f"; done
 unset _f
 
 # ── Completions ───────────────────────────────────────────────────────────────
-# Rebuild the dump at most once a day; otherwise skip the security scan (-C).
-autoload -Uz compinit
-_zcompdump="${ZDOTDIR:-$HOME}/.zcompdump"
-if [[ -n ${_zcompdump}(#qN.mh+24) ]]; then
-  compinit -d "$_zcompdump"
-else
-  compinit -C -d "$_zcompdump"
-fi
-unset _zcompdump
-
+# compinit already ran once — via the wrapper above, triggered by oh-my-zsh's
+# internal call — so only completion styling belongs here now.
 zstyle ':completion:*' menu select
 zstyle ':completion:*' matcher-list 'm:{a-z}={A-Z}'
 zstyle ':completion:*' list-colors "${(s.:.)LS_COLORS}"
