@@ -1,0 +1,7 @@
+# Python CLIs installed with `uv tool install` on every machine, one per line.
+# `pkg[extra]` and `pkg==version` work. Comments and blank lines are ignored.
+
+ruff
+mypy
+yamllint
+check-jsonschema

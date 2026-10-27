@@ -1,0 +1,14 @@
+---
+description: Terraform conventions for Azure infrastructure
+globs: "**/*.tf,**/*.tfvars.example,**/.terraform-version"
+alwaysApply: false
+---
+
+# Terraform
+
+- Pin `required_version` and every provider with `~>`; tenv picks the binary from the pin.
+- Type and describe every variable and output; `for_each` over `count` for keyed collections.
+- Credential inputs are `sensitive = true`, sourced from Key Vault or CI variables — never defaults.
+- `terraform fmt -check && terraform validate`, then `plan -out=tfplan` and apply only that plan. No `-auto-approve` outside CI.
+- When reviewing a plan, list `delete`/`replace` actions first with the attribute forcing replacement.
+- Never commit `*.tfstate`, `*.tfvars`, or `.terraform/`.

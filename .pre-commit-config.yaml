@@ -16,16 +16,6 @@ repos:
         pass_filenames: false
 
   # ── Shell ───────────────────────────────────────────────────────────────────
-  - repo: https://github.com/koalaman/shellcheck-precommit
-    rev: v0.10.0
-    hooks:
-      # ShellCheck only understands sh/bash/dash/ksh, not zsh — it flags valid
-      # zsh syntax (typeset -U, array assignments without a bash shebang, etc.)
-      # as errors. Exclude the zsh module tree; the .sh scripts are still linted.
-      - id: shellcheck
-        args: [--severity=warning, --external-sources]
-        exclude: ^(shared|personal|work)/zsh/.*\.zsh(rc)?$
-
   - repo: https://github.com/scop/pre-commit-shfmt
     rev: v3.10.0-2
     hooks:
@@ -37,7 +27,7 @@ repos:
     rev: v5.0.0
     hooks:
       - id: check-yaml
-        exclude: ^work/cursor/.cursor/rules/.*\.mdc$
+        exclude: ^agents/cursor/\.cursor/rules/.*\.mdc$
       - id: check-json
       - id: check-merge-conflict
       - id: end-of-file-fixer
@@ -45,6 +35,8 @@ repos:
       - id: check-added-large-files
         args: [--maxkb=512]
       - id: detect-private-key
+        # guards.py and its tests contain the PEM header as a detection pattern.
+        exclude: ^agents/lib/(guards\.py|tests/)
 
   # ── Python (agent hooks and helper scripts) ─────────────────────────────────
   - repo: https://github.com/astral-sh/ruff-pre-commit
@@ -57,6 +49,15 @@ repos:
   # ── Local guards ────────────────────────────────────────────────────────────
   - repo: local
     hooks:
+      # Brew's shellcheck, not the upstream docker-image hook: no daemon needed.
+      # zsh files are excluded — shellcheck doesn't parse zsh; zsh-syntax covers them.
+      - id: shellcheck
+        name: shellcheck
+        entry: shellcheck --severity=warning --external-sources
+        language: system
+        types: [shell]
+        exclude: ^home/(\.zshrc|\.config/zsh/.*\.zsh)$
+
       # Secrets never live in this repo — see ~/.zshrc.local. Belt and braces
       # on top of .gitignore — this is the rule that stops a plaintext .env
       # from ever reaching a commit.
@@ -66,3 +67,17 @@ repos:
         language: script
         files: \.env$
         pass_filenames: true
+
+      # The hook guards are the security boundary — never commit a regression.
+      - id: guard-tests
+        name: agent guard + header tests
+        entry: uv run --quiet --no-project --with pytest pytest -q -p no:cacheprovider agents/lib/tests
+        language: system
+        files: ^agents/(lib|claude/\.claude/hooks|cursor/\.cursor/hooks)/
+        pass_filenames: false
+
+      - id: zsh-syntax
+        name: zsh -n
+        entry: zsh -n
+        language: system
+        files: ^home/(\.zshrc|\.config/zsh/.*\.zsh)$

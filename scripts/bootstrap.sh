@@ -1,43 +1,18 @@
 #!/usr/bin/env bash
-# Install Homebrew, Oh-my-zsh, packages, uv tools, and npm tools.
+# Install Homebrew, the bundles selected in machine.env, and uv/npm CLI tools.
+# Idempotent: re-run any time after editing machine.env or a Brewfile.
 #
-#   scripts/bootstrap.sh                    full bootstrap for the resolved profile
-#   scripts/bootstrap.sh --profile work     bootstrap a specific profile
-#   scripts/bootstrap.sh --skip-casks       formulae only (faster; useful on Jamf machines)
+#   scripts/bootstrap.sh
 #
-# Package layering: shared/Brewfile → <profile>/Brewfile → Brewfile.local
-# `brew bundle` is allowed to fail without aborting, because a Jamf-managed cask
-# that IT already installed will report an error we do not care about.
+# Each Brewfile is applied separately and a failure does not abort the run: on a
+# Jamf machine a cask IT already manages can error, and that must not block the
+# CLI tools. App casks also skip themselves when the .app already exists.
 set -euo pipefail
 
 DOTFILES_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-
-PROFILE=""
-SKIP_CASKS=0
-while [[ $# -gt 0 ]]; do
-  case "$1" in
-    --profile)
-      PROFILE="${2:-}"
-      shift
-      ;;
-    --profile=*) PROFILE="${1#*=}" ;;
-    --skip-casks) SKIP_CASKS=1 ;;
-    -h | --help)
-      sed -n '2,10p' "$0" | sed 's/^# \?//'
-      exit 0
-      ;;
-  esac
-  shift
-done
-[[ -z "$PROFILE" ]] && PROFILE="$(bash "$DOTFILES_DIR/scripts/profile.sh" print)"
-
-YELLOW=$'\033[1;33m'
-GREEN=$'\033[0;32m'
-NC=$'\033[0m'
-info() { printf '%s[info]%s  %s\n' "$YELLOW" "$NC" "$*"; }
-ok() { printf '%s[ok]%s    %s\n' "$GREEN" "$NC" "$*"; }
-
-info "Bootstrapping profile: $PROFILE"
+# shellcheck source=scripts/lib.sh
+source "$DOTFILES_DIR/scripts/lib.sh"
+load_machine_env
 
 # ── Xcode command line tools ──────────────────────────────────────────────────
 if ! xcode-select -p >/dev/null 2>&1; then
@@ -49,101 +24,71 @@ fi
 
 # ── Homebrew ──────────────────────────────────────────────────────────────────
 if ! command -v brew >/dev/null; then
-  info "Installing Homebrew…"
+  info "Installing Homebrew (needs an admin account once)…"
   /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
 fi
-# Apple Silicon vs Intel — never hardcode the prefix.
 for candidate in /opt/homebrew/bin/brew /usr/local/bin/brew; do
-  [[ -x "$candidate" ]] && eval "$("$candidate" shellenv)" && break
+  if [[ -x "$candidate" ]]; then
+    eval "$("$candidate" shellenv)"
+    break
+  fi
 done
+export HOMEBREW_NO_ANALYTICS=1 HOMEBREW_NO_ENV_HINTS=1
 ok "Homebrew at ${HOMEBREW_PREFIX:-unknown}"
 brew update || info "brew update failed (network/proxy) — continuing with the local index."
 
-# ── Oh-my-zsh ─────────────────────────────────────────────────────────────────
-if [[ ! -d "$HOME/.oh-my-zsh" ]]; then
-  info "Installing Oh-my-zsh…"
-  RUNZSH=no KEEP_ZSHRC=yes \
-    sh -c "$(curl -fsSL https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/tools/install.sh)"
-else
-  ok "Oh-my-zsh present"
-fi
-
-ZSH_CUSTOM="${ZSH_CUSTOM:-$HOME/.oh-my-zsh/custom}"
-clone_if_missing() {
-  [[ -d "$2" ]] || git clone --depth=1 "$1" "$2"
-}
-clone_if_missing https://github.com/zsh-users/zsh-autosuggestions "$ZSH_CUSTOM/plugins/zsh-autosuggestions"
-clone_if_missing https://github.com/zsh-users/zsh-syntax-highlighting "$ZSH_CUSTOM/plugins/zsh-syntax-highlighting"
-clone_if_missing https://github.com/zsh-users/zsh-completions "$ZSH_CUSTOM/plugins/zsh-completions"
-clone_if_missing https://github.com/fdellwing/zsh-bat "$ZSH_CUSTOM/plugins/zsh-bat"
-ok "Oh-my-zsh plugins"
-
-# ── Homebrew packages, layered ────────────────────────────────────────────────
-bundle() {
-  local file="$1"
-  [[ -f "$file" ]] || {
-    info "No $(basename "$file") — skipping"
-    return 0
-  }
+# ── Bundles ───────────────────────────────────────────────────────────────────
+failed=()
+while IFS= read -r file; do
   info "brew bundle: ${file#"$DOTFILES_DIR"/}"
-  local args=(--file="$file")
-  [[ "$SKIP_CASKS" == 1 ]] && args+=(--no-upgrade)
-  # A Jamf-owned cask reports an error we do not care about; do not abort.
-  brew bundle "${args[@]}" || info "  some packages failed — see above (continuing)"
-}
-
-bundle "$DOTFILES_DIR/shared/Brewfile"
-bundle "$DOTFILES_DIR/$PROFILE/Brewfile"
-bundle "$DOTFILES_DIR/Brewfile.local"
-
-# ── uv ────────────────────────────────────────────────────────────────────────
-if ! command -v uv >/dev/null; then
-  info "Installing uv…"
-  curl -LsSf https://astral.sh/uv/install.sh | sh
-  export PATH="$HOME/.local/bin:$PATH"
+  if ! HOMEBREW_NO_AUTO_UPDATE=1 brew bundle --file="$file"; then
+    failed+=("${file#"$DOTFILES_DIR"/}")
+  fi
+done < <(selected_brewfiles)
+if ((${#failed[@]})); then
+  info "some packages failed (see above): ${failed[*]}"
 fi
-ok "uv $(uv --version 2>/dev/null || echo '')"
 
-# ── Python CLIs from the manifest ─────────────────────────────────────────────
-if [[ -f "$DOTFILES_DIR/shared/uv-tools.txt" ]] && command -v uv >/dev/null; then
-  info "Installing Python CLIs from shared/uv-tools.txt…"
-  # dbt adapters and mkdocs plugins are libraries, not standalone CLIs — `uv tool
-  # install` refuses them ("No executables are provided"). They must be installed
-  # as --with extras of the tool whose entrypoint they extend.
-  dbt_extras=()
-  mkdocs_extras=()
+# zsh's compinit refuses group-writable completion dirs; Homebrew's documented fix.
+chmod go-w "$HOMEBREW_PREFIX/share" "$HOMEBREW_PREFIX/share/zsh" \
+  "$HOMEBREW_PREFIX/share/zsh/site-functions" 2>/dev/null || true
+
+# ── Python CLIs via uv ────────────────────────────────────────────────────────
+install_uv_tools() {
+  local manifest="$1" line dbt_extras=()
+  [[ -f "$manifest" ]] || return 0
+  info "uv tools: ${manifest#"$DOTFILES_DIR"/}"
   while IFS= read -r line; do
     line="${line%%#*}"
     line="$(echo "$line" | xargs)"
     [[ -z "$line" ]] && continue
+    # dbt adapters are libraries, not CLIs: install them as extras of dbt-core.
     case "$line" in
       dbt-core) continue ;;
       dbt-*)
         dbt_extras+=(--with "$line")
         continue
         ;;
-      mkdocs) continue ;;
-      mkdocs-material | mkdocstrings*)
-        mkdocs_extras+=(--with "$line")
-        continue
-        ;;
     esac
-    uv tool install --quiet "$line" 2>/dev/null && ok "  $line" || info "  $line — failed"
-  done <"$DOTFILES_DIR/shared/uv-tools.txt"
-
+    if uv tool install --quiet "$line" >/dev/null 2>&1; then ok "  $line"; else info "  $line — failed"; fi
+  done <"$manifest"
   if ((${#dbt_extras[@]})); then
-    uv tool install --quiet "${dbt_extras[@]}" dbt-core 2>/dev/null &&
-      ok "  dbt-core ${dbt_extras[*]}" || info "  dbt-core — failed"
+    if uv tool install --quiet "${dbt_extras[@]}" dbt-core >/dev/null 2>&1; then
+      ok "  dbt-core ${dbt_extras[*]}"
+    else
+      info "  dbt-core — failed"
+    fi
   fi
-  if ((${#mkdocs_extras[@]})); then
-    uv tool install --quiet "${mkdocs_extras[@]}" mkdocs 2>/dev/null &&
-      ok "  mkdocs ${mkdocs_extras[*]}" || info "  mkdocs — failed"
-  fi
+}
+
+if command -v uv >/dev/null; then
+  install_uv_tools "$DOTFILES_DIR/brew/uv-tools.txt"
+  has_bundle data && install_uv_tools "$DOTFILES_DIR/brew/extra/uv-tools.txt"
 fi
 
-# ── Global npm CLIs ───────────────────────────────────────────────────────────
-if [[ -f "$DOTFILES_DIR/shared/npm-tools.txt" ]] && command -v pnpm >/dev/null; then
-  info "Installing npm CLIs from shared/npm-tools.txt…"
+# ── npm CLIs (docs bundle only) ───────────────────────────────────────────────
+if has_bundle docs && command -v pnpm >/dev/null; then
+  info "npm tools: brew/extra/npm-tools.txt"
   export PNPM_HOME="$HOME/Library/pnpm"
   mkdir -p "$PNPM_HOME/bin"
   export PATH="$PNPM_HOME/bin:$PATH"
@@ -151,31 +96,17 @@ if [[ -f "$DOTFILES_DIR/shared/npm-tools.txt" ]] && command -v pnpm >/dev/null; 
     line="${line%%#*}"
     line="$(echo "$line" | xargs)"
     [[ -z "$line" ]] && continue
-    pnpm add -g "$line" >/dev/null 2>&1 && ok "  $line" || info "  $line — failed"
-  done <"$DOTFILES_DIR/shared/npm-tools.txt"
-fi
-
-# ── kubectl plugins ───────────────────────────────────────────────────────────
-if command -v kubectl-krew >/dev/null || [[ -x "$HOME/.krew/bin/kubectl-krew" ]]; then
-  export PATH="$HOME/.krew/bin:$PATH"
-  for plugin in ns ctx neat tree; do
-    kubectl krew install "$plugin" >/dev/null 2>&1 && ok "  krew: $plugin" || true
-  done
+    if pnpm add -g "$line" >/dev/null 2>&1; then ok "  $line"; else info "  $line — failed"; fi
+  done <"$DOTFILES_DIR/brew/extra/npm-tools.txt"
 fi
 
 # ── pre-commit hooks for this repo ────────────────────────────────────────────
 if command -v pre-commit >/dev/null; then
-  (cd "$DOTFILES_DIR" && pre-commit install) >/dev/null 2>&1 &&
-    ok "pre-commit installed in this repo" ||
+  if (cd "$DOTFILES_DIR" && pre-commit install >/dev/null 2>&1); then
+    ok "pre-commit installed in this repo"
+  else
     info "pre-commit install failed — run it manually in $DOTFILES_DIR"
+  fi
 fi
 
-# ── Claude Code (personal profile only) ───────────────────────────────────────
-if [[ "$PROFILE" == "personal" ]] && ! command -v claude >/dev/null; then
-  info "Installing Claude Code…"
-  curl -fsSL https://claude.ai/install.sh | bash || info "  failed — install manually"
-fi
-
-echo
-ok "Bootstrap complete for profile '$PROFILE'."
-info "Next: ./install.sh link"
+ok "Bootstrap complete."

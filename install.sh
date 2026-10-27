@@ -1,65 +1,33 @@
 #!/usr/bin/env bash
-# dotfiles installer.
+# dotfiles installer — one config for every Mac; per-machine choices live in
+# ~/.config/dotfiles/machine.env (created on first run from auto-detection).
 #
-#   ./install.sh --profile personal        full install for the personal M3
-#   ./install.sh --profile work            full install for the work M4
-#   ./install.sh                           full install, profile auto-detected
-#   ./install.sh --check                   dry run — report only, change nothing
-#
-#   ./install.sh bootstrap                 packages only
-#   ./install.sh link                      symlinks only
-#   ./install.sh macos                     macOS defaults only
-#   ./install.sh mcp                       apply the MCP manifest (personal only)
-#   ./install.sh doctor                    health check
-#
-# Steps abort on failure. That is deliberate: the previous version used
-# `cmd && ok || err`, which swallowed every non-zero exit and reported success.
+#   ./install.sh                 bootstrap packages + link configs
+#   ./install.sh --check         dry run: show machine.env, missing packages, planned links
+#   ./install.sh bootstrap       packages only (Homebrew bundles + uv/npm tools)
+#   ./install.sh link            symlinks only
+#   ./install.sh mcp             apply the MCP manifest (when DOTFILES_AI includes claude)
+#   ./install.sh macos           macOS defaults (opt-in; Jamf profiles may override)
+#   ./install.sh doctor          health check
 set -euo pipefail
 
 DOTFILES_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 export DOTFILES="$DOTFILES_DIR"
+# shellcheck source=scripts/lib.sh
+source "$DOTFILES_DIR/scripts/lib.sh"
 
-YELLOW=$'\033[1;33m'
-GREEN=$'\033[0;32m'
-RED=$'\033[0;31m'
-BOLD=$'\033[1m'
-NC=$'\033[0m'
-info() { printf '%s[info]%s  %s\n' "$YELLOW" "$NC" "$*"; }
-ok() { printf '%s[ok]%s    %s\n' "$GREEN" "$NC" "$*"; }
-err() { printf '%s[err]%s   %s\n' "$RED" "$NC" "$*" >&2; }
+usage() { sed -n '2,12p' "$0" | sed 's/^# \?//'; }
 
-banner() {
-  cat <<'EOF'
-
-  ██████╗  ██████╗ ████████╗███████╗██╗██╗     ███████╗███████╗
-  ██╔══██╗██╔═══██╗╚══██╔══╝██╔════╝██║██║     ██╔════╝██╔════╝
-  ██║  ██║██║   ██║   ██║   █████╗  ██║██║     █████╗  ███████╗
-  ██║  ██║██║   ██║   ██║   ██╔══╝  ██║██║     ██╔══╝  ╚════██║
-  ██████╔╝╚██████╔╝   ██║   ██║     ██║███████╗███████╗███████║
-  ╚═════╝  ╚═════╝    ╚═╝   ╚═╝     ╚═╝╚══════╝╚══════╝╚══════╝
-
-EOF
-}
-
-usage() { sed -n '2,20p' "$0" | sed 's/^# \?//'; }
-
-PROFILE=""
 CHECK=0
 STEP=""
-
 while [[ $# -gt 0 ]]; do
   case "$1" in
-    --profile)
-      PROFILE="${2:-}"
-      shift
-      ;;
-    --profile=*) PROFILE="${1#*=}" ;;
     --check | check) CHECK=1 ;;
     -h | --help)
       usage
       exit 0
       ;;
-    bootstrap | link | macos | mcp | doctor | all) STEP="$1" ;;
+    bootstrap | link | macos | mcp | doctor) STEP="$1" ;;
     *)
       err "Unknown argument: $1"
       usage
@@ -69,99 +37,61 @@ while [[ $# -gt 0 ]]; do
   shift
 done
 
-# ── Profile ───────────────────────────────────────────────────────────────────
-if [[ -n "$PROFILE" ]]; then
-  bash "$DOTFILES_DIR/scripts/profile.sh" set "$PROFILE" >/dev/null
-else
-  PROFILE="$(bash "$DOTFILES_DIR/scripts/profile.sh" print)"
-fi
-export DOTFILES_PROFILE="$PROFILE"
+load_machine_env "$CHECK"
 
-banner
-printf '  %sprofile%s  %s\n' "$BOLD" "$NC" "$PROFILE"
-printf '  %srepo%s     %s\n\n' "$BOLD" "$NC" "$DOTFILES_DIR"
+printf '\n  %sdotfiles%s  %s\n' "$BOLD" "$NC" "$DOTFILES_DIR"
+printf '  bundles  %s\n  runtime  %s   ai  %s   identity  %s\n\n' \
+  "$DOTFILES_BUNDLES" "$DOTFILES_RUNTIME" "$DOTFILES_AI" "$DOTFILES_IDENTITY"
 
-# ── Check mode ────────────────────────────────────────────────────────────────
 if [[ "$CHECK" == 1 ]]; then
   info "Dry run — nothing will be modified."
-  echo
-  bash "$DOTFILES_DIR/scripts/profile.sh" explain
-  echo
   if command -v brew >/dev/null; then
-    for f in "$DOTFILES_DIR/shared/Brewfile" "$DOTFILES_DIR/$PROFILE/Brewfile"; do
-      [[ -f "$f" ]] || continue
-      info "brew bundle check: ${f#"$DOTFILES_DIR"/}"
-      brew bundle check --file="$f" || info "  (missing packages — bootstrap will install them)"
-    done
+    combined="$(combined_brewfile)"
+    if HOMEBREW_NO_AUTO_UPDATE=1 brew bundle check --file="$combined" >/dev/null 2>&1; then
+      ok "all selected Homebrew packages are installed"
+    else
+      info "missing packages (bootstrap will install them):"
+      HOMEBREW_NO_AUTO_UPDATE=1 brew bundle check --verbose --file="$combined" 2>&1 |
+        grep -E '^→' | sed 's/^/          /' || true
+    fi
+    rm -f "$combined"
   else
     info "Homebrew not installed — bootstrap will install it."
   fi
   echo
-  info "Simulating symlinks…"
-  bash "$DOTFILES_DIR/scripts/link.sh" --profile "$PROFILE" --simulate
-  echo
-  info "Run without --check to apply."
+  bash "$DOTFILES_DIR/scripts/link.sh" --simulate
   exit 0
 fi
 
-# ── Steps ─────────────────────────────────────────────────────────────────────
 run_step() {
   case "$1" in
-    bootstrap) bash "$DOTFILES_DIR/scripts/bootstrap.sh" --profile "$PROFILE" ;;
-    link) bash "$DOTFILES_DIR/scripts/link.sh" --profile "$PROFILE" ;;
+    bootstrap) bash "$DOTFILES_DIR/scripts/bootstrap.sh" ;;
+    link) bash "$DOTFILES_DIR/scripts/link.sh" ;;
     macos) bash "$DOTFILES_DIR/scripts/macos.sh" ;;
     mcp) bash "$DOTFILES_DIR/scripts/mcp-install.sh" ;;
     doctor) bash "$DOTFILES_DIR/scripts/doctor.sh" ;;
-    *)
-      err "Unknown step: $1"
-      exit 1
-      ;;
   esac
 }
 
-if [[ -n "$STEP" && "$STEP" != "all" ]]; then
-  info "Running step: $STEP"
+if [[ -n "$STEP" ]]; then
   run_step "$STEP"
-  ok "Done: $STEP"
   exit 0
 fi
 
-for step in bootstrap link macos; do
-  echo
-  info "── $step ─────────────────────────────────────────────"
+for step in bootstrap link; do
+  info "── $step ──────────────────────────────────────────────"
   if ! run_step "$step"; then
-    err "Step '$step' failed. Fix the error above and re-run:  ./install.sh $step"
+    err "Step '$step' failed. Fix the error above and re-run: ./install.sh $step"
     exit 1
   fi
   ok "Done: $step"
+  echo
 done
 
-# ── Post-install guidance ─────────────────────────────────────────────────────
-cat <<EOF
-
-  ${GREEN}Install complete.${NC}
-
-  Next steps:
-
-    1. Add any credentials (JIRA/Confluence tokens, etc.) to ~/.zshrc.local —
-       machine-local, never committed:
-         export JIRA_API_TOKEN=...
-
-EOF
-
-if [[ "$PROFILE" == "personal" ]]; then
-  cat <<EOF
-    2. Wire up MCP servers for Claude Code:
-         ./install.sh mcp
-
-EOF
+printf '  %sInstall complete.%s Next:\n' "$GREEN" "$NC"
+echo "    1. Credentials (JIRA_API_TOKEN, ...) go in ~/.zshrc.local — machine-local, never committed."
+echo "    2. Change bundles / runtime / AI tool: \$EDITOR ${MACHINE_ENV/#$HOME/$TILDE}, then ./install.sh"
+if uses_ai claude; then
+  echo "    3. Claude Code MCP servers: ./install.sh mcp"
 fi
-
-cat <<EOF
-    3. Verify everything:
-         ./install.sh doctor
-
-    4. Reload your shell:
-         exec zsh
-
-EOF
+echo "    4. ./install.sh doctor, then: exec zsh"

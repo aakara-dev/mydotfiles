@@ -1,0 +1,12 @@
+---
+description: Dockerfile and Compose conventions
+globs: "**/Dockerfile*,**/compose*.yml,**/compose*.yaml,**/docker-compose*.yml,**/docker-compose*.yaml"
+alwaysApply: false
+---
+
+# Docker
+
+- Multi-stage builds; pin base image tags (digest for production images).
+- Python images use `uv`; run as a non-root `USER`; minimal runtime stage.
+- No secrets in layers: BuildKit `--mount=type=secret` or runtime env.
+- Lint with `hadolint`; scan with `trivy image`.

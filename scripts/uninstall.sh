@@ -11,7 +11,9 @@
 set -euo pipefail
 
 DOTFILES_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-PROFILE="$(bash "$DOTFILES_DIR/scripts/profile.sh" print)"
+# shellcheck source=scripts/lib.sh
+source "$DOTFILES_DIR/scripts/lib.sh"
+load_machine_env
 
 DRY_RUN=0
 DO_LINKS=0
@@ -38,16 +40,16 @@ if ((DO_LINKS == 0 && DO_PACKAGES == 0)); then
   exit 1
 fi
 
-echo "Profile: $PROFILE"
+echo "Bundles: $DOTFILES_BUNDLES | runtime: $DOTFILES_RUNTIME | ai: $DOTFILES_AI"
 ((DRY_RUN)) && echo "DRY RUN — nothing will be changed."
 echo
 
 if ((DO_LINKS)); then
   echo "── Removing symlinks ──"
   if ((DRY_RUN)); then
-    bash "$DOTFILES_DIR/scripts/link.sh" --profile "$PROFILE" --unlink --simulate
+    bash "$DOTFILES_DIR/scripts/link.sh" --unlink --simulate
   else
-    bash "$DOTFILES_DIR/scripts/link.sh" --profile "$PROFILE" --unlink
+    bash "$DOTFILES_DIR/scripts/link.sh" --unlink
     echo
     echo "Your pre-install files were saved as *.bak.* and are still there:"
     find "$HOME" -maxdepth 2 -name '*.bak.[0-9]*' 2>/dev/null | sed "s|$HOME|  ~|" | head -20
@@ -60,12 +62,12 @@ fi
 if ((DO_PACKAGES)); then
   echo "── Homebrew cleanup ──"
   echo "This removes every formula and cask NOT listed in:"
-  echo "  shared/Brewfile, $PROFILE/Brewfile, Brewfile.local"
+  selected_brewfiles | sed "s|^$DOTFILES_DIR/|  |"
   echo
 
-  files=(--file="$DOTFILES_DIR/shared/Brewfile")
-  [[ -f "$DOTFILES_DIR/$PROFILE/Brewfile" ]] && files+=(--file="$DOTFILES_DIR/$PROFILE/Brewfile")
-  [[ -f "$DOTFILES_DIR/Brewfile.local" ]] && files+=(--file="$DOTFILES_DIR/Brewfile.local")
+  combined="$(combined_brewfile)"
+  trap 'rm -f "$combined"' EXIT
+  files=(--file="$combined")
 
   brew bundle cleanup "${files[@]}" || true
 

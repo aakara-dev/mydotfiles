@@ -1,0 +1,13 @@
+---
+description: Python and uv project conventions
+globs: "**/*.py,**/pyproject.toml"
+alwaysApply: false
+---
+
+# Python / uv
+
+- `uv` only: `uv add`, `uv sync`, `uv run`. Deps live in `pyproject.toml`; commit `uv.lock`.
+- Type hints on public functions; `pathlib.Path` over `os.path`.
+- `logging` with `logger = logging.getLogger(__name__)`, lazy `%s` args; `basicConfig` only at the entry point. No `print()` in library or job code.
+- `except` blocks log with `logger.exception(...)`; never swallow.
+- CLI entrypoints behind `if __name__ == "__main__":`. Lint/format with `ruff`.

@@ -8,7 +8,6 @@ secrets.env
 !**/secrets/*.env.example
 
 Archive/
-zsh/.config/zsh/exports.zsh
 .env
 .env.*
 !.env.example
@@ -28,7 +27,7 @@ ssh/config.reference
 # ── Machine-local escape hatch ────────────────────────────────────────────────
 Brewfile.local
 *.local.zsh
-.dotfiles-profile
+machine.env
 
 # ── Claude Code runtime state (must never be linked or committed) ─────────────
 # Claude Code writes all of this into ~/.claude during normal operation.

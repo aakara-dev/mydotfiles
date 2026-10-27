@@ -1,0 +1,9 @@
+# Installed only when `data` is in DOTFILES_BUNDLES.
+# dbt adapters are installed as --with extras of dbt-core by bootstrap.sh.
+
+sqlfluff
+sqllineage
+harlequin
+dbt-core
+dbt-databricks
+dbt-postgres

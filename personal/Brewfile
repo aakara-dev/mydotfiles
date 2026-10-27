@@ -1,5 +1,0 @@
-# personal/Brewfile — MacBook Pro M3.
-# Applied after shared/Brewfile by scripts/bootstrap.sh --profile personal.
-
-# ── Container runtime ─────────────────────────────────────────────────────────
-cask "docker-desktop"

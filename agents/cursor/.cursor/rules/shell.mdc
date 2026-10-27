@@ -1,0 +1,12 @@
+---
+description: Safe, shellcheck-clean bash and zsh
+globs: "**/*.sh,**/*.bash,**/*.zsh"
+alwaysApply: false
+---
+
+# Shell
+
+- `#!/usr/bin/env bash` + `set -euo pipefail` for scripts.
+- Quote expansions (`"${var}"`); arrays over word splitting; `$(...)` not backticks.
+- Probe with `command -v`. `a && b || c` is not if/else — it hides failures.
+- Must pass `shellcheck` and `shfmt -i 2 -ci`.

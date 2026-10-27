@@ -1,0 +1,4 @@
+# Global npm CLIs, installed via pnpm only when `docs` is in DOTFILES_BUNDLES.
+# Comments and blank lines are ignored.
+
+@mermaid-js/mermaid-cli     # mmdc: render .mmd diagrams to SVG/PNG

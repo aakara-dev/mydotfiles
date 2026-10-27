@@ -1,0 +1,13 @@
+---
+description: Kubernetes manifests and Helm charts
+globs: "**/Chart.yaml,**/values*.yaml,**/templates/**/*.yaml,**/k8s/**/*.yaml,**/manifests/**/*.yaml,**/kustomization.yaml"
+alwaysApply: false
+---
+
+# Kubernetes / Helm
+
+- Every workload sets `resources.requests/limits`, readiness + liveness probes, and runs non-root.
+- No raw secrets in `values.yaml` or manifests — ExternalSecrets / Key Vault CSI / sealed-secrets.
+- Keep labels/selectors consistent with the existing chart.
+- Verify with `helm template . | kubeconform -strict -summary` before claiming it works.
+- Confirm `kubectl config current-context` before any apply/delete.
