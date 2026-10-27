@@ -23,7 +23,7 @@ Real virtualenvs live **outside** any synced directory:
 The project keeps only a pointer:
 
 ```
-~/onedrive/iqvia/lion/
+~/onedrive/<org>/lion/
 ├── .venv -> ~/.venvs/lion-py3.12     ← symlink; IDEs follow it
 └── .uv/venv-path                     ← plain text; the shell hook reads it
 ```
@@ -36,7 +36,7 @@ place, activated by name from anywhere — while staying pure `uv`.
 ## Daily use
 
 ```bash
-cd ~/onedrive/iqvia/lion
+cd ~/onedrive/<org>/lion
 uvenv                       # create or reuse ~/.venvs/lion-py3.12, link, activate
 uvenv 3.11                  # pin a Python version
 uvenv 3.12 lionlab          # give the env an explicit name

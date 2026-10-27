@@ -32,8 +32,8 @@ fail() {
 }
 section() { printf '\n%s%s%s\n' "$BOLD" "$*" "$NC"; }
 
-has_claude() { command -v claude >/dev/null || [[ -d "$HOME/.claude" ]]; }
-has_cursor() { command -v cursor >/dev/null || [[ -d /Applications/Cursor.app || -d "$HOME/.cursor" ]]; }
+# shellcheck source=scripts/lib.sh
+source "$DOTFILES_DIR/scripts/lib.sh" # has_claude / has_cursor, same detection as link.sh
 
 printf '%sdotfiles doctor%s   repo: %s\n' "$BOLD" "$NC" "$DOTFILES_DIR"
 
@@ -126,6 +126,12 @@ if [[ -n "$git_name" && -n "$git_email" ]]; then
   pass "in this repo: $git_name <$git_email>"
 else
   fail "no git identity resolves here — set a default in ~/.gitconfig.local"
+fi
+
+if git config --file "$HOME/.gitconfig-work.local" user.email >/dev/null 2>&1; then
+  pass "work identity set in ~/.gitconfig-work.local"
+else
+  warn "no work identity in ~/.gitconfig-work.local — commits under ~/onedrive/ and ~/workspace/ will be refused"
 fi
 
 for dir in "$HOME/dev" "$HOME/onedrive"; do

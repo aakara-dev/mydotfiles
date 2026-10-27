@@ -80,6 +80,7 @@ git diff                         #    review, `git checkout .` to prefer the rep
 | `~/.zshrc.local` | credentials, machine aliases, PATH tweaks — sourced last | `link.sh` |
 | `~/.Brewfile.local` | casks/formulae for this machine only | you (`examples/Brewfile.*`) |
 | `~/.gitconfig.local` | default git identity for this machine | `link.sh` |
+| `~/.gitconfig-work.local` | work name/email for repos under `~/onedrive/`, `~/workspace/` | `link.sh` (template) |
 
 Git identity is still directory-driven: `includeIf` in `.gitconfig` picks work
 for `~/onedrive/` and `~/workspace/`, personal for `~/dev/`, on any machine.

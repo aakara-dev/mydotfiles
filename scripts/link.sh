@@ -270,6 +270,17 @@ EOF
     ok "Created ~/.gitconfig.local — set this machine's default identity in it"
   fi
 
+  if [[ ! -f "$HOME/.gitconfig-work.local" ]]; then
+    cat >"$HOME/.gitconfig-work.local" <<'EOF'
+# ~/.gitconfig-work.local — work identity for repos under ~/onedrive/ and
+# ~/workspace/. Never committed. Fill in on machines that do work commits:
+#[user]
+#    name = <your name>
+#    email = <work email>
+EOF
+    ok "Created ~/.gitconfig-work.local — add the work identity if this machine needs it"
+  fi
+
   chmod +x "$DOTFILES_DIR"/scripts/*.sh "$AGENTS"/hooks/*.py "$AGENTS"/claude/statusline.sh 2>/dev/null || true
 fi
 

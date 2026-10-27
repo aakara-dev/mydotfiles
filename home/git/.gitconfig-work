@@ -1,11 +1,18 @@
-# Work identity. Included by ~/.gitconfig for repos under ~/onedrive/ and
+# Work settings. Included by ~/.gitconfig for repos under ~/onedrive/ and
 # ~/workspace/, and from ~/.gitconfig.local where it is the machine default.
 #
-# This file is committed — it contains an identity, not a secret.
+# The work name and email are NOT committed: they live in the untracked
+# ~/.gitconfig-work.local (link.sh seeds a template). Until it is filled in,
+# git refuses to commit in work repos (user.useConfigOnly) rather than guess.
 
+# Blank first, so the machine default from ~/.gitconfig.local can never leak
+# into a work repo; the local file (included after) sets the real values.
 [user]
-    name = Rajnish.Kumar
-    email = rajnish.kumar@iqvia.com
+    name = ""
+    email = ""
+
+[include]
+    path = ~/.gitconfig-work.local
 
 # ── Corporate network workarounds ─────────────────────────────────────────────
 # These are WRONG on the personal machine, which is why they live here and not
