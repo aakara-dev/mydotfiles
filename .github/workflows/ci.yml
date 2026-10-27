@@ -7,13 +7,14 @@ on:
 
 jobs:
   lint:
-    # The shellcheck hook runs as a docker_image; macOS runners have no Docker.
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v5
         with:
           fetch-depth: 0
       - uses: astral-sh/setup-uv@v6
+      - name: Install zsh and shellcheck
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq zsh shellcheck
       - name: Install gitleaks
         run: |
           curl -sSfL https://github.com/gitleaks/gitleaks/releases/download/v8.28.0/gitleaks_8.28.0_linux_x64.tar.gz \

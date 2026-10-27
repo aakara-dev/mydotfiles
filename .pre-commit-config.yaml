@@ -16,16 +16,6 @@ repos:
         pass_filenames: false
 
   # ── Shell ───────────────────────────────────────────────────────────────────
-  - repo: https://github.com/koalaman/shellcheck-precommit
-    rev: v0.10.0
-    hooks:
-      # ShellCheck only understands sh/bash/dash/ksh, not zsh — it flags valid
-      # zsh syntax (typeset -U, array assignments without a bash shebang, etc.)
-      # as errors. Exclude the zsh module tree; the .sh scripts are still linted.
-      - id: shellcheck
-        args: [--severity=warning, --external-sources]
-        exclude: ^home/zsh/.*\.zsh(rc)?$
-
   - repo: https://github.com/scop/pre-commit-shfmt
     rev: v3.10.0-2
     hooks:
@@ -58,6 +48,22 @@ repos:
   # ── Local guards ────────────────────────────────────────────────────────────
   - repo: local
     hooks:
+      # The installed shellcheck (brew/apt), not the upstream docker_image hook,
+      # so a commit never needs a running Docker daemon. ShellCheck does not
+      # parse zsh — zsh files are covered by zsh-syntax below instead.
+      - id: shellcheck
+        name: shellcheck
+        entry: shellcheck --severity=warning --external-sources
+        language: system
+        types: [shell]
+        exclude: ^home/zsh/.*\.zsh(rc)?$
+
+      - id: zsh-syntax
+        name: zsh -n
+        entry: zsh -n
+        language: system
+        files: ^home/zsh/(\.zshrc|\.config/zsh/.*\.zsh)$
+
       # Secrets never live in this repo — see ~/.zshrc.local. Belt and braces
       # on top of .gitignore — this is the rule that stops a plaintext .env
       # from ever reaching a commit.
