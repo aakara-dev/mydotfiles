@@ -2,7 +2,8 @@
 # Edit the source: $DOTFILES/home/zsh/.zshrc, then `reload`.
 #
 # Load order (later layers override earlier ones):
-#   path → exports → aliases → functions → modules/* → ~/.zshrc.local
+#   path → options → compinit → exports → aliases → functions → modules/*
+#   → fzf/zoxide/direnv/atuin/starship → plugins → ~/.zshrc.local
 #
 # Secrets (JIRA/Confluence tokens, etc.) are NOT stored in this repo. Export
 # them in ~/.zshrc.local, which is machine-local and loaded last, never committed.
@@ -25,49 +26,62 @@ export ZSH_CONF="$HOME/.config/zsh"
 _load() { [[ -r "$1" ]] && source "$1"; }
 
 # ── PATH first ────────────────────────────────────────────────────────────────
-# Must precede oh-my-zsh: its plugins probe for binaries at load time.
 _load "$ZSH_CONF/path.zsh"
 
-# ── Oh-my-zsh ─────────────────────────────────────────────────────────────────
-export ZSH="$HOME/.oh-my-zsh"
+# ── Options and keys (what oh-my-zsh used to set) ─────────────────────────────
+setopt EXTENDED_GLOB INTERACTIVE_COMMENTS NO_BEEP
+setopt AUTO_CD AUTO_PUSHD PUSHD_IGNORE_DUPS PUSHD_SILENT
+WORDCHARS=''
+bindkey -e
+autoload -Uz up-line-or-beginning-search down-line-or-beginning-search
+zle -N up-line-or-beginning-search
+zle -N down-line-or-beginning-search
+bindkey '^[[A' up-line-or-beginning-search     # up: prefix history search
+bindkey '^[[B' down-line-or-beginning-search
+bindkey '^[[1;3D' backward-word                # alt-left
+bindkey '^[[1;3C' forward-word                 # alt-right
 
-plugins=(
-  git
-  ssh-agent
-  kubectl
-  python
-  pip
-  fzf
-  zsh-autosuggestions
-  zsh-syntax-highlighting
-  zsh-completions
-  zsh-bat
-)
-# zoxide, direnv, atuin and starship are initialised below via eval — not omz plugins.
-# uv has no omz plugin; its completions load in modules/python.zsh.
-
-# oh-my-zsh.sh calls compinit itself, uncached (full security audit + rescan
-# every startup) — and plugins sourced later in oh-my-zsh.sh call `compdef`
-# inline, so compinit must have genuinely run by the time it does. Wrap it so
-# OUR freshness check picks -C vs. a full rebuild; this becomes the only real
-# compinit call for the whole shell (oh-my-zsh's internal call triggers it).
-#
-# The `(#q...)` glob-qualifier form below needs EXTENDED_GLOB — without it,
-# zsh doesn't error, it just silently treats the whole expression as always
-# non-empty, so the "stale" branch always wins and every shell does a full
-# rebuild. (That's exactly what was happening here before this was added.)
-setopt EXTENDED_GLOB
-compinit() {
-  unfunction compinit
-  autoload -Uz compinit
-  local dump="${ZSH_COMPDUMP:-${ZDOTDIR:-$HOME}/.zcompdump}"
-  if [[ -n ${dump}(#qN.mh+24) ]]; then
-    compinit -d "$dump"
-  else
-    compinit -C -d "$dump"
+# ── Cached generators ─────────────────────────────────────────────────────────
+# `tool completion zsh` and `tool init zsh` fork a process on every shell start.
+# Run each once, cache the output, and regenerate only when the tool's binary is
+# newer than the cache (i.e. after an upgrade). Modules use this too.
+#   _cached_source <binary> <command...>
+_zcache="${XDG_CACHE_HOME:-$HOME/.cache}/zsh"
+[[ -d "$_zcache" ]] || mkdir -p "$_zcache"
+_cached_source() {
+  local bin="${commands[$1]:-}" out
+  [[ -n "$bin" ]] || return 0
+  shift
+  out="$_zcache/${${(j:_:)@}//[^A-Za-z0-9_.-]/_}.zsh"
+  if [[ ! -s "$out" || "$bin" -nt "$out" ]]; then
+    "$@" >|"$out" 2>/dev/null || { rm -f "$out"; return 0; }
   fi
+  source "$out"
 }
-_load "$ZSH/oh-my-zsh.sh"
+
+# ── Completions ───────────────────────────────────────────────────────────────
+# Homebrew ships most completions in site-functions. Full compinit (security
+# audit + rescan) at most once a day; otherwise trust the dump. -i never prompts:
+# if the audit finds insecure dirs it skips them — run
+# `chmod go-w "$(brew --prefix)/share"` (bootstrap does) and `doctor` checks it.
+fpath=(
+  "$HOMEBREW_PREFIX/share/zsh/site-functions"
+  "$HOMEBREW_PREFIX/share/zsh-completions"
+  $fpath
+)
+autoload -Uz compinit
+_zdump="$_zcache/zcompdump-$ZSH_VERSION"
+if [[ -s "$_zdump" && -z ${_zdump}(#qN.mh+24) ]]; then
+  compinit -C -d "$_zdump"
+else
+  compinit -i -d "$_zdump"
+fi
+unset _zdump
+zstyle ':completion:*' menu select
+zstyle ':completion:*' matcher-list 'm:{a-z}={A-Z}'
+zstyle ':completion:*' list-colors "${(s.:.)LS_COLORS}"
+zstyle ':completion:*' use-cache on
+zstyle ':completion:*' cache-path "$_zcache/zcompcache"
 
 # ── Config layers ─────────────────────────────────────────────────────────────
 _load "$ZSH_CONF/exports.zsh"    # non-secret env (committed)
@@ -79,25 +93,18 @@ _load "$ZSH_CONF/functions.zsh"
 for _f in "$ZSH_CONF"/modules/*.zsh(N); do source "$_f"; done
 unset _f
 
-# ── Completions ───────────────────────────────────────────────────────────────
-# compinit already ran once — via the wrapper above, triggered by oh-my-zsh's
-# internal call — so only completion styling belongs here now.
-zstyle ':completion:*' menu select
-zstyle ':completion:*' matcher-list 'm:{a-z}={A-Z}'
-zstyle ':completion:*' list-colors "${(s.:.)LS_COLORS}"
-
 # ── fzf ───────────────────────────────────────────────────────────────────────
-_load ~/.fzf.zsh
 export FZF_DEFAULT_COMMAND='fd --type f --hidden --follow --exclude .git'
 export FZF_DEFAULT_OPTS='--height 40% --layout=reverse --border'
 export FZF_CTRL_T_COMMAND="$FZF_DEFAULT_COMMAND"
 export FZF_ALT_C_COMMAND='fd --type d --hidden --follow --exclude .git'
 
-# ── Shell integrations ────────────────────────────────────────────────────────
-command -v zoxide   &>/dev/null && eval "$(zoxide init zsh)"
-command -v direnv   &>/dev/null && eval "$(direnv hook zsh)"
-command -v atuin    &>/dev/null && eval "$(atuin init zsh --disable-up-arrow)"
-command -v starship &>/dev/null && eval "$(starship init zsh)"
+# ── Shell integrations (cached; see _cached_source) ───────────────────────────
+_cached_source fzf fzf --zsh
+_cached_source zoxide zoxide init zsh
+_cached_source direnv direnv hook zsh
+_cached_source atuin atuin init zsh --disable-up-arrow
+_cached_source starship starship init zsh --print-full-init
 
 # ── History ───────────────────────────────────────────────────────────────────
 HISTSIZE=50000
@@ -106,6 +113,10 @@ HISTFILE="$HOME/.zsh_history"
 setopt HIST_IGNORE_DUPS HIST_IGNORE_SPACE HIST_REDUCE_BLANKS
 setopt SHARE_HISTORY APPEND_HISTORY EXTENDED_HISTORY
 setopt HIST_VERIFY
+
+# ── Plugins last: syntax highlighting must wrap every widget defined above ──────
+_load "$HOMEBREW_PREFIX/share/zsh-autosuggestions/zsh-autosuggestions.zsh"
+_load "$HOMEBREW_PREFIX/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh"
 
 # ── Machine-local overrides (never committed) ─────────────────────────────────
 # Anything unique to THIS laptop: credentials, machine-specific aliases, PATH.

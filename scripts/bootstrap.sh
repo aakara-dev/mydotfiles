@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Install Homebrew, Oh-my-zsh, packages, uv tools, and npm tools.
+# Install Homebrew, packages, uv tools, and npm tools.
 #
 #   scripts/bootstrap.sh                    full bootstrap
 #   scripts/bootstrap.sh --skip-casks       formulae only (faster; useful on Jamf machines)
@@ -45,24 +45,14 @@ done
 ok "Homebrew at ${HOMEBREW_PREFIX:-unknown}"
 brew update || info "brew update failed (network/proxy) — continuing with the local index."
 
-# ── Oh-my-zsh ─────────────────────────────────────────────────────────────────
-if [[ ! -d "$HOME/.oh-my-zsh" ]]; then
-  info "Installing Oh-my-zsh…"
-  RUNZSH=no KEEP_ZSHRC=yes \
-    sh -c "$(curl -fsSL https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/tools/install.sh)"
-else
-  ok "Oh-my-zsh present"
+# ── zsh completion dirs ───────────────────────────────────────────────────────
+# compinit skips group/world-writable completion dirs. Homebrew's share/ is
+# often group-writable, which silently drops every brew-shipped completion.
+if [[ -n "${HOMEBREW_PREFIX:-}" ]]; then
+  chmod go-w "$HOMEBREW_PREFIX/share" "$HOMEBREW_PREFIX/share/zsh" \
+    "$HOMEBREW_PREFIX/share/zsh/site-functions" 2>/dev/null || true
+  ok "completion dirs not group-writable"
 fi
-
-ZSH_CUSTOM="${ZSH_CUSTOM:-$HOME/.oh-my-zsh/custom}"
-clone_if_missing() {
-  [[ -d "$2" ]] || git clone --depth=1 "$1" "$2"
-}
-clone_if_missing https://github.com/zsh-users/zsh-autosuggestions "$ZSH_CUSTOM/plugins/zsh-autosuggestions"
-clone_if_missing https://github.com/zsh-users/zsh-syntax-highlighting "$ZSH_CUSTOM/plugins/zsh-syntax-highlighting"
-clone_if_missing https://github.com/zsh-users/zsh-completions "$ZSH_CUSTOM/plugins/zsh-completions"
-clone_if_missing https://github.com/fdellwing/zsh-bat "$ZSH_CUSTOM/plugins/zsh-bat"
-ok "Oh-my-zsh plugins"
 
 # ── Homebrew packages, layered ────────────────────────────────────────────────
 bundle() {

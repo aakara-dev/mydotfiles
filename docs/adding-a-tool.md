@@ -13,7 +13,7 @@ That writes `home/zsh/.config/zsh/modules/k6.zsh` from a template. Fill it in:
 ```zsh
 command -v k6 &>/dev/null || return 0        # guard: missing tool must not error
 
-eval "$(k6 completion zsh)" 2>/dev/null || true
+_cached_source k6 k6 completion zsh       # cached; reruns only after an upgrade
 export K6_OUT="${K6_OUT:-json=results.json}"
 alias k6r='k6 run'
 ```
@@ -36,6 +36,9 @@ one machine needs belongs in that machine's `~/.zshrc.local`.
   A machine without the tool must still open a clean shell.
 - **Never hardcode `/opt/homebrew`**. Use `${HOMEBREW_PREFIX}`.
 - **No credentials.** Non-secret defaults only; secrets go in `~/.zshrc.local`.
+- **Never fork on every start.** Use `_cached_source <bin> <cmd…>` instead of
+  `eval "$(tool completion zsh)"` / `source <(…)`; the cache lives in
+  `~/.cache/zsh` and is regenerated when the binary is newer.
 
 ## Add a Python CLI
 

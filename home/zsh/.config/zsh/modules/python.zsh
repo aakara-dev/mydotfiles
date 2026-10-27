@@ -3,12 +3,11 @@
 # ── pyenv ─────────────────────────────────────────────────────────────────────
 if command -v pyenv &>/dev/null; then
   export PYENV_ROOT="$HOME/.pyenv"
-  eval "$(pyenv init --path)"
-  eval "$(pyenv init -)"
+  _cached_source pyenv pyenv init - zsh
 fi
 
 # ── uv shell completions ───────────────────────────────────────────────────────
-command -v uv &>/dev/null && eval "$(uv generate-shell-completion zsh)" 2>/dev/null
+_cached_source uv uv generate-shell-completion zsh
 
 # ── Virtual env prompt indicator (when not using Starship) ────────────────────
 export VIRTUAL_ENV_DISABLE_PROMPT=1

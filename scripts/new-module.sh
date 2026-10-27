@@ -27,9 +27,9 @@ cat >"$DEST" <<EOF
 command -v $TOOL &>/dev/null || return 0
 
 # ── Completions ───────────────────────────────────────────────────────────────
-# Pick whichever form $TOOL supports and delete the rest:
-# eval "\$($TOOL completion zsh)" 2>/dev/null || true
-# source "\${HOMEBREW_PREFIX:-/opt/homebrew}/share/zsh/site-functions/_$TOOL" 2>/dev/null || true
+# Brew-installed tools usually ship completions already (site-functions).
+# Otherwise cache the generator — it reruns only when the binary changes:
+# _cached_source $TOOL $TOOL completion zsh
 
 # ── Environment ───────────────────────────────────────────────────────────────
 # Non-secret defaults only. Credentials belong in ~/.zshrc.local, never here.

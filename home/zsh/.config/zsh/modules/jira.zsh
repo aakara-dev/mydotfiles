@@ -7,7 +7,7 @@
 
 command -v jira &>/dev/null || return 0
 
-eval "$(jira completion zsh)" 2>/dev/null || true
+_cached_source jira jira completion zsh
 
 # jira-cli reads JIRA_API_TOKEN; map from the name used by the MCP server too.
 [[ -z "${JIRA_API_TOKEN:-}" && -n "${JIRA_MCP_TOKEN:-}" ]] && export JIRA_API_TOKEN="$JIRA_MCP_TOKEN"

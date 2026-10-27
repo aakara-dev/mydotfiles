@@ -2,15 +2,15 @@
 
 # ── kubectl completions ───────────────────────────────────────────────────────
 if command -v kubectl &>/dev/null; then
-  source <(kubectl completion zsh 2>/dev/null) 2>/dev/null
+  _cached_source kubectl kubectl completion zsh
   compdef k=kubectl
 fi
 
 # ── helm completions ─────────────────────────────────────────────────────────
-command -v helm &>/dev/null && source <(helm completion zsh 2>/dev/null) 2>/dev/null
+_cached_source helm helm completion zsh
 
 # ── kubeseal completions ─────────────────────────────────────────────────────
-command -v kubeseal &>/dev/null && source <(kubeseal completion zsh 2>/dev/null) 2>/dev/null
+_cached_source kubeseal kubeseal completion zsh
 
 # ── KUBECONFIG — merge multiple configs ────────────────────────────────────────
 # Add additional kubeconfig files here separated by ':'

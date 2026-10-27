@@ -1,9 +1,7 @@
 # databricks.zsh — Databricks CLI configuration
 
 # ── Databricks completions ────────────────────────────────────────────────────
-if command -v databricks &>/dev/null; then
-  eval "$(databricks completion zsh)" 2>/dev/null || true
-fi
+_cached_source databricks databricks completion zsh
 
 # ── Config location ───────────────────────────────────────────────────────────
 export DATABRICKS_CONFIG_FILE="${DATABRICKS_CONFIG_FILE:-$HOME/.databrickscfg}"

@@ -238,6 +238,13 @@ fi
 # ── Shell startup cost ────────────────────────────────────────────────────────
 section "Shell startup"
 if command -v zsh >/dev/null; then
+  insecure="$(zsh -c 'autoload -Uz compaudit; fpath=("${HOMEBREW_PREFIX:-/opt/homebrew}/share/zsh/site-functions" $fpath); compaudit 2>/dev/null' || true)"
+  if [[ -n "$insecure" ]]; then
+    warn "insecure completion dirs are skipped by compinit: $(echo "$insecure" | xargs) — run: chmod go-w <dir>"
+  else
+    pass "completion dirs are secure"
+  fi
+
   start=$(python3 -c 'import time; print(int(time.time()*1000))')
   zsh -lic 'exit' >/dev/null 2>&1
   end=$(python3 -c 'import time; print(int(time.time()*1000))')

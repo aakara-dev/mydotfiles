@@ -2,7 +2,7 @@
 
 command -v gh &>/dev/null || return 0
 
-eval "$(gh completion -s zsh)" 2>/dev/null || true
+_cached_source gh gh completion -s zsh
 
 # ── Pull requests ─────────────────────────────────────────────────────────────
 alias ghpr='gh pr create --fill'
