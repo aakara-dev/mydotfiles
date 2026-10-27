@@ -50,7 +50,7 @@ export DOCKER_SCAN_SUGGEST=false
 # TF_VAR_* is deliberately NOT set globally either: an exported
 # TF_VAR_environment=dev silently fed every plan/apply in every repo. Set it
 # per project (.envrc via direnv, or *.tfvars).
-export TF_PLUGIN_CACHE_DIR="$XDG_CACHE_HOME/terraform/plugin-cache"
+# TF_PLUGIN_CACHE_DIR is set (and created) in modules/terraform.zsh.
 
 # ── Kubernetes ────────────────────────────────────────────────────────────────
 export KUBE_EDITOR="nvim"
