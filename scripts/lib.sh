@@ -16,8 +16,19 @@ ok() { printf '%s[ok]%s    %s\n' "$GREEN" "$NC" "$*"; }
 err() { printf '%s[err]%s   %s\n' "$RED" "$NC" "$*" >&2; }
 
 # An agent counts as installed if its CLI is on PATH, its app is present, or it
-# has already created its config directory.
-has_claude() { command -v claude >/dev/null || [[ -d "$HOME/.claude" ]]; }
+# has already created its config directory. DOTFILES_AGENTS="claude cursor"
+# (or "none") overrides detection — for tests, or to link before first launch.
+has_claude() {
+  if [[ -n "${DOTFILES_AGENTS:-}" ]]; then
+    [[ " $DOTFILES_AGENTS " == *" claude "* ]]
+    return
+  fi
+  command -v claude >/dev/null || [[ -d "$HOME/.claude" ]]
+}
 has_cursor() {
+  if [[ -n "${DOTFILES_AGENTS:-}" ]]; then
+    [[ " $DOTFILES_AGENTS " == *" cursor "* ]]
+    return
+  fi
   command -v cursor >/dev/null || [[ -d /Applications/Cursor.app || -d "$HOME/.cursor" ]]
 }
