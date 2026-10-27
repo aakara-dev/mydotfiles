@@ -21,6 +21,8 @@ paths: ["**/*.sql", "**/*.ddl", "**/*.dml"]
 - No string-concatenated dynamic SQL from untrusted input.
 - Prefer bind variables.
 - Large DML: batching, partitioning, and recoverable scripts.
+- A `DELETE`/`UPDATE` without a `WHERE` clause is a bug — flag it.
+- Check the plan (`EXPLAIN PLAN` / `EXPLAIN`) before claiming a rewrite is faster.
 
 ## Review checklist
 

@@ -60,7 +60,7 @@ git diff                         #    review, `git checkout .` to prefer the rep
 │   └── config/           starship, ghostty, other ~/.config payloads
 ├── agents/               ONE pack for Claude Code and Cursor
 │   ├── AGENTS.md         global instructions
-│   ├── skills/           16 skills
+│   ├── skills/           18 skills (language rules load by file type)
 │   ├── subagents/        sql-reviewer, k8s-debugger, pipeline-reviewer
 │   ├── hooks/            guard-shell, guard-read, guard-prompt (both hosts)
 │   ├── lib/              guards.py (patterns), hookio.py (host protocol)

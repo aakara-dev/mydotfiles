@@ -6,7 +6,7 @@ to whichever agents are installed on the machine.
 | Source | Claude Code | Cursor |
 |--------|-------------|--------|
 | `AGENTS.md` | `~/.claude/CLAUDE.md` (link) | `~/.cursor/rules/00-agents.mdc` (rendered with `alwaysApply`) |
-| `skills/<name>/` | `~/.claude/skills/<name>` | `~/.cursor/skills/<name>` |
+| `skills/<name>/` | `~/.claude/skills/<name>` | `~/.cursor/skills/<name>`, plus `~/.cursor/rules/skill-<name>.mdc` (rendered) for skills with `paths:` |
 | `subagents/*.md` | `~/.claude/agents/` | `~/.cursor/agents/` |
 | `hooks/*.py` | `~/.claude/hooks/`, wired in `claude/settings.json` | `~/.cursor/hooks/`, wired in `cursor/hooks.json` |
 | `claude/settings.json`, `statusline.sh` | `~/.claude/` | — |
@@ -20,12 +20,17 @@ paste `AGENTS.md` into Cursor Settings → Rules; the doctor prints this hint.
 
 ## Skills
 
-16 skills. They use the shared `SKILL.md` format. Claude Code also honours
-`paths:` (auto-activate on matching files) and `allowed-tools:`. Cursor ignores
-both and activates on the description.
+18 skills in the shared `SKILL.md` format. Language rules (Python, shell, SQL,
+Terraform, …) live here rather than in `AGENTS.md`, so they load only when a
+matching file is touched. Claude Code does that via `paths:`; Cursor ignores
+`paths:`, so `link.sh` renders each such skill as a glob-scoped Cursor rule
+(`skill-<name>.mdc`). One source, both hosts. Generated files carry a marker and
+are the only ones `link.sh` ever rewrites or removes.
 
-| Skill | Auto-activates on (Claude Code) |
-|-------|---------------------------------|
+| Skill | Auto-activates on |
+|-------|-------------------|
+| `python` | `**/*.py`, `pyproject.toml` |
+| `shell` | `**/*.sh`, `**/*.bash`, `**/*.zsh`, `.zshrc` |
 | `pyspark-etl` | `**/*.py`, `**/*.scala` |
 | `sql-oracle` | `**/*.sql`, `**/*.ddl`, `**/*.dml` |
 | `yaml-helm` | `**/*.yml`, `**/*.yaml`, `Chart.yaml`, `values*.yaml` |
