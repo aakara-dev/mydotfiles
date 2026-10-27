@@ -1,69 +1,31 @@
-# Agents — Claude Code and Cursor
+# Agents — one pack for Claude Code and Cursor
 
-Personal M3 runs **Claude Code**. Work M4 runs **Cursor**. The two packs are
-separate, but the rules they enforce come from one place.
+Everything lives in `agents/` and is written once. `scripts/link.sh` exposes it
+to whichever agents are installed on the machine.
 
-## Shared foundation
+| Source | Claude Code | Cursor |
+|--------|-------------|--------|
+| `AGENTS.md` | `~/.claude/CLAUDE.md` (link) | `~/.cursor/rules/00-agents.mdc` (rendered with `alwaysApply`) |
+| `skills/<name>/` | `~/.claude/skills/<name>` | `~/.cursor/skills/<name>` |
+| `subagents/*.md` | `~/.claude/agents/` | `~/.cursor/agents/` |
+| `hooks/*.py` | `~/.claude/hooks/`, wired in `claude/settings.json` | `~/.cursor/hooks/`, wired in `cursor/hooks.json` |
+| `claude/settings.json`, `statusline.sh` | `~/.claude/` | — |
+| `mcp-servers.json` | replayed by `scripts/mcp-install.sh` | — |
 
-| What | Lives in | Used by |
-|------|----------|---------|
-| Destructive-command patterns | `shared/agent-lib/guards.py` | both |
-| Secret-path patterns | `shared/agent-lib/guards.py` | both |
-| Prompt credential detection | `shared/agent-lib/guards.py` | both |
-| File-header rendering + identity | `shared/agent-lib/headers.py` | both |
-| Header templates | `shared/templates/headers/` | both |
+Links are per entry, so anything else in `~/.claude/skills` or `~/.cursor` (agent
+runtime state, Cursor's `skills-cursor/`, plugin-synced skills) is left alone.
 
-The hook scripts in each pack are thin protocol adapters — they translate their
-host's JSON contract and delegate. A pattern added once is live in both.
+If Cursor does not pick up `~/.cursor/rules/00-agents.mdc` as a global rule,
+paste `AGENTS.md` into Cursor Settings → Rules; the doctor prints this hint.
 
-Each hook finds the library by resolving its own real path through the stow
-symlink back into the repo, so there is no `$DOTFILES` dependency at runtime.
+## Skills
 
-## Claude Code (personal)
+16 skills. They use the shared `SKILL.md` format. Claude Code also honours
+`paths:` (auto-activate on matching files) and `allowed-tools:`. Cursor ignores
+both and activates on the description.
 
-```
-~/.claude/
-├── CLAUDE.md          global instructions
-├── settings.json      permissions + hooks + statusline
-├── statusline.sh      model · dir · git · k8s ctx · venv
-├── skills/            17 skills
-├── agents/            3 subagents
-└── hooks/             4 protocol adapters
-```
-
-### Hooks
-
-| Event | Matcher | Script | Behaviour |
-|-------|---------|--------|-----------|
-| `PreToolUse` | `Bash` | `block-destructive.py` | `deny` catastrophic, `ask` destructive, silent otherwise |
-| `PreToolUse` | `Read` | `secret-path-guard.py` | `ask`/`deny` on credential files; allows `.example` |
-| `PostToolUse` | `Write` | `ensure-file-header.py` | prepends the standard header to new files |
-| `UserPromptSubmit` | — | `secret-prompt-guard.py` | blocks pasted keys, warns on weaker matches |
-
-On the allow path `block-destructive.py` deliberately emits **nothing** — an
-explicit `permissionDecision: "allow"` would skip the normal permission prompt,
-which is not what a safety hook should do.
-
-`UserPromptSubmit` has no "ask" in its protocol, so it is binary: high-confidence
-matches (PEM blocks, `glpat-`, `ghp_`, `dapi`, Azure `AccountKey=`) exit 2 and
-block submission; weaker matches warn and continue.
-
-### Permissions
-
-`settings.json` carries the allow/ask/deny rules. Two things worth knowing:
-
-- Path rules in **user** settings anchor to `~/.claude/` unless prefixed. The
-  rules here use `//**/...` or `~/...` so they apply inside every project.
-- Only `Read(...)` and `Edit(...)` path rules are enforced. `Write(...)` and
-  `Glob(...)` rules are accepted but never checked.
-
-### Skills
-
-17, of which 11 came from the Cursor pack unchanged. Five are glob-scoped via
-`paths:` and load themselves when you touch a matching file:
-
-| Skill | Activates on |
-|-------|--------------|
+| Skill | Auto-activates on (Claude Code) |
+|-------|---------------------------------|
 | `pyspark-etl` | `**/*.py`, `**/*.scala` |
 | `sql-oracle` | `**/*.sql`, `**/*.ddl`, `**/*.dml` |
 | `yaml-helm` | `**/*.yml`, `**/*.yaml`, `Chart.yaml`, `values*.yaml` |
@@ -73,9 +35,12 @@ block submission; weaker matches warn and continue.
 | `dbt-model` | `models/**/*.sql`, `dbt_project.yml`, `schema.yml` |
 
 Invoked by name: `sql-lineage`, `runbook`, `adr`, `onboard-repo`, `azure-ops`,
-`aks-debug`, `gitlab-mr`, `jira-confluence`, `de-code-review`, `file-header`.
+`aks-debug`, `gitlab-mr`, `jira-confluence`, `de-code-review`.
 
-### Subagents
+`onboard-repo` scaffolds a repo for both agents: `AGENTS.md`, a `CLAUDE.md`
+containing `@AGENTS.md`, and `.cursorignore`.
+
+## Subagents
 
 | Agent | Use |
 |-------|-----|
@@ -83,77 +48,50 @@ Invoked by name: `sql-lineage`, `runbook`, `adr`, `onboard-repo`, `azure-ops`,
 | `k8s-debugger` | Failing workloads on AKS/Rancher. Read-only; proposes commands |
 | `pipeline-reviewer` | ETL changes — idempotency, schema drift, cost, PII, retries |
 
-### MCP
+## Hooks
 
-User-scope MCP servers live in `~/.claude.json`, which also holds OAuth state and
-per-project trust — so it cannot be symlinked. `personal/mcp-servers.json` is the
-version-controlled manifest and `scripts/mcp-install.sh` replays it:
+Three scripts. Each reads the payload, checks `hook_event_name` (Cursor's
+events start with `before`), and answers in that host's protocol. The patterns
+live in `lib/guards.py`; the host plumbing in `lib/hookio.py`.
 
-```bash
-scripts/mcp-install.sh --list
-scripts/mcp-install.sh
-```
+| Script | Claude Code event | Cursor event | Behaviour |
+|--------|-------------------|--------------|-----------|
+| `guard-shell.py` | `PreToolUse` / Bash | `beforeShellExecution` | `deny` catastrophic, `ask` destructive |
+| `guard-read.py` | `PreToolUse` / Read | `beforeReadFile` | `deny` key material, `ask` credential files, allow `.example` |
+| `guard-prompt.py` | `UserPromptSubmit` | `beforeSubmitPrompt` | block high-confidence secrets, warn on weaker matches |
 
-Credentials are `${VAR}` references resolved from the environment — set them
-in `~/.zshrc.local`.
+On Claude Code's allow path `guard-shell.py` emits **nothing** — an explicit
+`permissionDecision: "allow"` would skip the normal permission prompt.
+`UserPromptSubmit` has no "ask", so a hard match exits 2 to block.
 
-## Cursor (work)
+Known gap: `guard-read.py` only sees the Read tool. `settings.json` allows
+`Bash(cat:*)`, so `cat .env` is not prompted.
 
-```
-~/.cursor/
-├── hooks.json         4 hook registrations
-├── hooks/             4 protocol adapters -> shared/agent-lib
-├── rules/             17 .mdc rules
-├── skills/            17 skills
-└── identity.json      work identity for headers
-```
+## Permissions (Claude Code)
 
-Rules always applied: `00-core`, `10-file-headers`, `secrets-safety`.
-Glob-scoped: python-uv, pyspark-databricks, scala-spark, sql-oracle, yaml-k8s,
-docker, gitlab-ci, react, shell, terraform, dbt, docs.
-Manual: azure, jira.
+`claude/settings.json` holds allow/ask/deny rules. Path rules in **user**
+settings anchor to `~/.claude/` unless prefixed, so they use `//**/...` or `~/...`.
+Only `Read(...)` and `Edit(...)` path rules are enforced.
 
-`work/cursor-cli-config.json.example` holds the Cursor CLI allowlist; copy it to
-`~/.cursor/cli-config.json` (it is copied, not linked, because Cursor rewrites it).
+## MCP (Claude Code)
 
-Cursor-managed directories — `skills-cursor/`, `projects/`, `plans/`,
-`managed/` — are left alone. Only the curated paths are symlinked.
+User-scope MCP servers live in `~/.claude.json`, which also holds OAuth state, so
+it cannot be symlinked. `agents/mcp-servers.json` is the manifest and
+`scripts/mcp-install.sh` replays it. Credentials are `${VAR}` references
+resolved from `~/.zshrc.local`.
 
-## Identity
+## Cursor CLI
 
-Headers and commits resolve identity per-directory, so the same machine can
-produce both:
-
-1. repo `.agent-identity.json`
-2. `git config user.name`/`user.email` **evaluated inside the repo** — which
-   means the `includeIf` rules in `~/.gitconfig` decide
-3. `~/.config/dotfiles/identity.json`
-4. built-in defaults
-
-```gitconfig
-[includeIf "gitdir:~/onedrive/"]  path = ~/.gitconfig-work
-[includeIf "gitdir:~/dev/"]       path = ~/.gitconfig-personal
-```
-
-So a file created under `~/onedrive/` gets the work header, one under `~/dev/`
-gets the personal header, on either machine, with no configuration.
+`agents/cursor/cli-config.json.example` holds the Cursor CLI allowlist; copy it
+to `~/.cursor/cli-config.json` (copied, not linked, because Cursor rewrites it).
 
 ## Testing a change
 
 ```bash
-# guard patterns
-python3 -c "
-import sys; sys.path.insert(0,'shared/agent-lib')
-from guards import classify_command, classify_path, classify_prompt
-print(classify_command('terraform destroy'))
-print(classify_path('~/.ssh/id_ed25519'))
-print(classify_prompt('token glpat-xxxxxxxxxxxxxxxxxxxx'))"
+uvx pytest -q tests          # patterns + both hosts' hook protocols
 
-# hook end-to-end
-echo '{"tool_name":"Bash","tool_input":{"command":"rm -rf /"}}' \
-  | python3 personal/claude/.claude/hooks/block-destructive.py
-
-# header rendering
-echo '{"tool_name":"Write","tool_input":{"file_path":"/tmp/x.py"}}' \
-  | python3 personal/claude/.claude/hooks/ensure-file-header.py
+echo '{"hook_event_name":"PreToolUse","tool_input":{"command":"rm -fr /"}}' \
+  | python3 agents/hooks/guard-shell.py
+echo '{"hook_event_name":"beforeShellExecution","command":"rm -fr /"}' \
+  | python3 agents/hooks/guard-shell.py
 ```

@@ -1,0 +1,27 @@
+# Project Instructions
+
+## Context
+
+Data Engineering & DevOps project. Prefer: `uv`, `glab` (GitLab Dedicated), `az`, `kubectl`/`helm`, Databricks CLI, Docker/Rancher Desktop, PySpark/Spark SQL/Oracle SQL.
+
+## Conventions
+
+- Never commit or print secrets, connection strings, tokens, or kubeconfig contents.
+- Ask before destructive cloud/K8s/git operations (`delete`, `destroy`, force-push to main).
+- Prefer idempotent ETL, explicit schemas, and partition-aware Spark writes.
+
+## Common commands
+
+```bash
+uv sync && uv run pytest
+glab mr create
+kubectl get pods -A
+az account show
+databricks workspace list /
+```
+
+## Agents
+
+Read by Cursor directly and by Claude Code through `CLAUDE.md` (`@AGENTS.md`).
+Global skills live in `~/.claude/skills` and `~/.cursor/skills`; invoke with
+`/skill-name` (e.g. `/pyspark-etl`, `/aks-debug`, `/gitlab-mr`).
