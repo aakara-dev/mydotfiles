@@ -1,11 +1,6 @@
 {
   "version": 1,
   "hooks": {
-    "afterFileEdit": [
-      {
-        "command": "./hooks/ensure-file-header.py"
-      }
-    ],
     "beforeShellExecution": [
       {
         "command": "./hooks/block-destructive.py"
