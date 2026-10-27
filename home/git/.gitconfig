@@ -103,3 +103,8 @@
 # Corporate proxy workarounds (forcing HTTPS over SSH, large postBuffer) live in
 # ~/.gitconfig-work — they are wrong on the personal machine. GPG signing is
 # configured per-profile too.
+[filter "lfs"]
+	required = true
+	clean = git-lfs clean -- %f
+	smudge = git-lfs smudge -- %f
+	process = git-lfs filter-process

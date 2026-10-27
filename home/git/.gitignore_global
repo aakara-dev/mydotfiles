@@ -73,3 +73,5 @@ logs/
 *.tar.gz
 *.tgz
 *.rar
+
+**/.claude/settings.local.json
