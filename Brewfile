@@ -60,8 +60,6 @@ brew "gh"                       # GitHub CLI — personal work lives on GitHub
 brew "pre-commit"
 
 # ── Security & secrets ────────────────────────────────────────────────────────
-brew "age"                      # encryption backend for sops
-brew "sops"                     # encrypted secrets in this repo
 brew "gnupg"
 brew "gitleaks"                 # secret scanning (pre-commit hook)
 brew "trufflehog"               # deeper secret scanning for history audits
@@ -90,7 +88,7 @@ brew "glow"                     # markdown in the terminal
 brew "slides"                   # terminal presentations
 cask "quarto"                   # notebooks → reports/dashboards
 
-# ── Containers & IaC (client tooling; runtimes are per-profile) ───────────────
+# ── Containers & IaC (client tooling; the runtime goes in ~/.Brewfile.local) ──
 brew "hashicorp/tap/terraform"
 # tflint pulled from homebrew-core and its own tap is gone too — install from
 # GitHub releases if needed: https://github.com/terraform-linters/tflint
