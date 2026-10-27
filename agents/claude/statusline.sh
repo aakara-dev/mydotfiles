@@ -9,9 +9,13 @@ input="$(cat)"
 
 jqr() { printf '%s' "$input" | jq -r "$1" 2>/dev/null; }
 
-DIM=$'\033[2m'; RESET=$'\033[0m'
-BLUE=$'\033[34m'; GREEN=$'\033[32m'; YELLOW=$'\033[33m'
-MAGENTA=$'\033[35m'; CYAN=$'\033[36m'; RED=$'\033[31m'
+DIM=$'\033[2m'
+RESET=$'\033[0m'
+BLUE=$'\033[34m'
+GREEN=$'\033[32m'
+YELLOW=$'\033[33m'
+MAGENTA=$'\033[35m'
+CYAN=$'\033[36m'
 
 model="$(jqr '.model.display_name // .model.id // empty')"
 cwd="$(jqr '.workspace.current_dir // .cwd // empty')"
@@ -48,11 +52,6 @@ fi
 # ── active virtualenv ─────────────────────────────────────────────────────────
 if [[ -n "${VIRTUAL_ENV:-}" ]]; then
   parts+=("${GREEN}🐍 ${VIRTUAL_ENV##*/}${RESET}")
-fi
-
-# ── profile, only when it is the work machine ─────────────────────────────────
-if [[ "${DOTFILES_PROFILE:-}" == "work" ]]; then
-  parts+=("${RED}work${RESET}")
 fi
 
 sep=" ${DIM}·${RESET} "

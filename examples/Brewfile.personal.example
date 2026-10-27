@@ -1,0 +1,5 @@
+# Brewfile.personal.example — copy into ~/.Brewfile.local on the personal machine.
+# bootstrap.sh installs ~/.Brewfile.local after the repo Brewfile.
+
+# ── Container runtime ─────────────────────────────────────────────────────────
+cask "docker-desktop"

@@ -1,0 +1,55 @@
+# Brewfile.work.example — copy into ~/.Brewfile.local on the work machine.
+# bootstrap.sh installs ~/.Brewfile.local after the repo Brewfile.
+#
+# Lines marked [jamf] may already be installed and managed by IT. bootstrap.sh
+# runs `brew bundle || true` so a Jamf-owned cask does not abort the run — that
+# tolerance is deliberate, not an accident.
+
+tap "databricks/tap"
+tap "hashicorp/tap"
+tap "ankitpokhrel/jira-cli"
+
+# ── Container runtime ─────────────────────────────────────────────────────────
+cask "rancher"                                  # Rancher Desktop (NOT Docker Desktop)
+
+# ── Cloud ─────────────────────────────────────────────────────────────────────
+brew "azure-cli"
+brew "azcopy"                                   # bulk blob transfer
+brew "terragrunt"
+brew "checkov"                                  # IaC policy scanning
+brew "pulumi"
+
+# ── Databricks ────────────────────────────────────────────────────────────────
+# Previously `brew "databrickss"` — a commented-out typo, so the CLI was never
+# actually installed even though 8 aliases and dbrprofile() depend on it.
+brew "databricks"
+
+# ── Kubernetes extras (core k8s tooling is in shared/Brewfile) ────────────────
+brew "kubeseal"                                 # sealed-secrets
+brew "kind"                                     # local clusters
+
+# ── Git hosting ───────────────────────────────────────────────────────────────
+brew "glab"                                     # GitLab CLI — work code lives on GitLab
+
+# ── Jira / Confluence ─────────────────────────────────────────────────────────
+brew "ankitpokhrel/jira-cli/jira-cli"
+
+# ── GUI ───────────────────────────────────────────────────────────────────────
+cask "cursor"                                   # the agent IDE on this machine
+cask "dbeaver-community"
+cask "pycharm"
+cask "intellij-idea"
+cask "microsoft-azure-storage-explorer"
+cask "superproductivity"
+cask "ubersicht"                                # desktop Taskwarrior widget
+
+# ── Oracle client (optional — uncomment if you need sqlplus locally) ──────────
+# tap "InstantClientTap/instantclient"
+# brew "instantclient-basic"
+# brew "instantclient-sqlplus"
+
+# ── Commonly Jamf-managed; uncomment only if IT has not pushed them ───────────
+# cask "google-chrome"                          # [jamf]
+# cask "slack"                                  # [jamf]
+# cask "zoom"                                   # [jamf]
+# cask "microsoft-teams"                        # [jamf]

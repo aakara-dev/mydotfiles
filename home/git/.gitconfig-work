@@ -1,0 +1,20 @@
+# Work identity. Included by ~/.gitconfig for repos under ~/onedrive/ and
+# ~/workspace/, and from ~/.gitconfig.local where it is the machine default.
+#
+# This file is committed — it contains an identity, not a secret.
+
+[user]
+    name = Rajnish.Kumar
+    email = rajnish.kumar@iqvia.com
+
+# ── Corporate network workarounds ─────────────────────────────────────────────
+# These are WRONG on the personal machine, which is why they live here and not
+# in the shared .gitconfig.
+
+# The corporate proxy blocks SSH to GitHub; force HTTPS.
+[url "https://github.com/"]
+    insteadOf = git@github.com:
+
+# Large pushes fail behind the proxy with the default 1MB buffer.
+[http]
+    postBuffer = 157286400

@@ -100,7 +100,7 @@ directory rather than a symlink — that is a project about to corrupt.
 
 - **Project dependencies**: `uv add`, `uv sync`, `uv run`. `pip` is aliased to
   `uv pip`, and `PIP_REQUIRE_VIRTUALENV=true` prevents accidental system installs.
-- **Standalone CLIs** (dbt, sqlfluff, harlequin, ruff): `shared/uv-tools.txt`,
+- **Standalone CLIs** (dbt, sqlfluff, harlequin, ruff): `packages/uv-tools.txt`,
   installed with `uv tool install` into `~/.local/bin`. These never enter a
   project venv, so a project's dependency resolution cannot break your tooling.
 - **Python itself**: `uv python install 3.12`. pyenv is still configured but is

@@ -28,7 +28,6 @@ ssh/config.reference
 # ── Machine-local escape hatch ────────────────────────────────────────────────
 Brewfile.local
 *.local.zsh
-.dotfiles-profile
 
 # ── Claude Code runtime state (must never be linked or committed) ─────────────
 # Claude Code writes all of this into ~/.claude during normal operation.

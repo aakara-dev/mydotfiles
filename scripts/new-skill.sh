@@ -1,27 +1,15 @@
 #!/usr/bin/env bash
-# Scaffold an agent skill for Claude Code, Cursor, or both.
+# Scaffold an agent skill in agents/skills/.
 #
-#   scripts/new-skill.sh <name>              both packs
-#   scripts/new-skill.sh <name> --claude     Claude Code only (personal machine)
-#   scripts/new-skill.sh <name> --cursor     Cursor only (work machine)
+#   scripts/new-skill.sh <name>
 #
-# Both agents use the same SKILL.md format, so a skill written once works in
-# either place. This keeps the two packs from drifting.
+# Claude Code and Cursor read the same SKILL.md format, so there is one copy;
+# `./install.sh link` exposes it to whichever agents are installed.
 set -euo pipefail
 
 DOTFILES_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
-NAME="${1:?Usage: $0 <skill-name> [--claude|--cursor]}"
-shift || true
-
-WANT_CLAUDE=1
-WANT_CURSOR=1
-for arg in "$@"; do
-  case "$arg" in
-    --claude) WANT_CURSOR=0 ;;
-    --cursor) WANT_CLAUDE=0 ;;
-  esac
-done
+NAME="${1:?Usage: $0 <skill-name>}"
 
 # The invocation name comes from the DIRECTORY, not the frontmatter — so the
 # directory name is what you will type as /<name>.
@@ -44,7 +32,7 @@ description: >-
   <One or two sentences: what this does, then "Use when ..." with the concrete
   triggers. This text is how the agent decides to load the skill, so lead with
   the use case and be specific about the words a user would actually type.>
-# Optional — auto-activate on matching files instead of waiting to be invoked:
+# Optional (Claude Code; Cursor ignores it) — auto-activate on matching files:
 # paths: ["**/*.py", "**/*.sql"]
 # Optional — grant tools without a prompt for the invoking turn:
 # allowed-tools: Read, Grep, Glob, Bash(some-tool:*)
@@ -71,10 +59,9 @@ EOF
 }
 
 echo "Scaffolding skill '$NAME':"
-((WANT_CLAUDE)) && write_skill "$DOTFILES_DIR/personal/claude/.claude/skills/$NAME/SKILL.md"
-((WANT_CURSOR)) && write_skill "$DOTFILES_DIR/work/cursor/.cursor/skills/$NAME/SKILL.md"
+write_skill "$DOTFILES_DIR/agents/skills/$NAME/SKILL.md"
 
 echo
 echo "Invoke with: /$NAME   (the directory name is the command name)"
-echo "Skills are picked up on the next agent session — no relink needed, the"
-echo "skills/ directory is already symlinked."
+echo "Run ./install.sh link once to expose the new skill directory, then start a"
+echo "new agent session."

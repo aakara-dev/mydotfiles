@@ -1,101 +1,83 @@
 # Extending the setup
 
-Everything here is designed so that adding something new is a file drop, not an
-edit to a central registry.
+Adding something is a file drop, not an edit to a central registry.
 
 ## Add a CLI tool
 
 ```bash
-scripts/new-module.sh k6                    # shared — both machines
-scripts/new-module.sh vault --profile work  # work machine only
+scripts/new-module.sh k6
 ```
 
-That writes a module from a template with the house pattern already in place.
-Fill it in:
+That writes `home/zsh/.config/zsh/modules/k6.zsh` from a template. Fill it in:
 
 ```zsh
-# shared/zsh/.config/zsh/modules/k6.zsh
 command -v k6 &>/dev/null || return 0        # guard: missing tool must not error
 
 eval "$(k6 completion zsh)" 2>/dev/null || true
-
 export K6_OUT="${K6_OUT:-json=results.json}"
-
 alias k6r='k6 run'
-
-k6smoke() { k6 run --vus 1 --duration 30s "${1:?script.js}"; }
 ```
 
 Then add the package and reload:
 
 ```bash
-echo 'brew "k6"' >> shared/Brewfile         # or work/Brewfile
+echo 'brew "k6"' >> Brewfile              # every machine
+echo 'brew "k6"' >> ~/.Brewfile.local     # or just this one
 ./install.sh bootstrap
 reload
 ```
 
-`.zshrc` globs `modules/*.zsh` — no registration step. Profile modules go in
-`<profile>/zsh/.config/zsh/profile.d/` and load **after** shared modules, so they
-can override.
+`.zshrc` globs `modules/*.zsh`, so there is nothing to register. A module only
+one machine needs belongs in that machine's `~/.zshrc.local`.
 
 ### Rules for a module
 
 - **Always guard** on the binary: `command -v <tool> &>/dev/null || return 0`.
   A machine without the tool must still open a clean shell.
-- **Never hardcode `/opt/homebrew`** — use `${HOMEBREW_PREFIX}`. The work laptop
-  is Apple Silicon today; the fallback matters for anything else.
+- **Never hardcode `/opt/homebrew`**. Use `${HOMEBREW_PREFIX}`.
 - **No credentials.** Non-secret defaults only; secrets go in `~/.zshrc.local`.
-- Numbered prefixes (`10-`, `20-`) control load order within `profile.d/`.
 
 ## Add a Python CLI
 
 ```bash
-echo "sqlglot" >> shared/uv-tools.txt
+echo "sqlglot" >> packages/uv-tools.txt
 ./install.sh bootstrap
 ```
 
-Installed with `uv tool install` into `~/.local/bin`, isolated from every project
-venv. dbt adapters are special-cased: any `dbt-*` line is installed **into** the
-`dbt-core` tool with `--with`, so a single `dbt` binary knows about every adapter.
+Installed with `uv tool install` into `~/.local/bin`, isolated from project
+venvs. Any `dbt-*` line is installed **into** the `dbt-core` tool with `--with`,
+so a single `dbt` binary knows every adapter.
 
 ## Add an npm CLI
 
 ```bash
-echo "@redocly/cli" >> shared/npm-tools.txt
+echo "@redocly/cli" >> packages/npm-tools.txt
 ./install.sh bootstrap
 ```
 
 ## Add an agent skill
 
 ```bash
-scripts/new-skill.sh incident-review          # both packs
-scripts/new-skill.sh spark-tuning --claude    # Claude Code only
+scripts/new-skill.sh incident-review
+./install.sh link                  # exposes the new directory to each agent
 ```
 
-Both agents read the same `SKILL.md` format. The **directory name** is the
-invocation name (`/incident-review`), not the `name:` frontmatter field.
-
-Useful frontmatter:
+One copy in `agents/skills/`, read by both Claude Code and Cursor. The
+**directory name** is the invocation name (`/incident-review`).
 
 ```yaml
 ---
 name: spark-tuning
 description: >-
   What it does. Use when <the words a user would actually type>.
-paths: ["**/*.py", "**/*.scala"]        # auto-activate on matching files
-allowed-tools: Bash(spark-submit:*), Read, Grep
+paths: ["**/*.py", "**/*.scala"]        # Claude Code: auto-activate on matching files
+allowed-tools: Bash(spark-submit:*), Read, Grep   # Claude Code only
 ---
 ```
 
-`paths:` is how the old Cursor `.mdc` glob scoping ports over — the skill loads
-itself when you touch a matching file instead of waiting to be invoked.
+## Add a subagent
 
-Skills are picked up on the next agent session. No relink: `skills/` is already
-symlinked.
-
-## Add an agent subagent (Claude Code)
-
-Drop a file in `personal/claude/.claude/agents/<name>.md`:
+Drop `agents/subagents/<name>.md`, then `./install.sh link`:
 
 ```markdown
 ---
@@ -110,8 +92,8 @@ You review infrastructure changes for cost...
 
 ## Add a safety rule
 
-Both agent packs share `shared/agent-lib/guards.py`. Add a pattern there and it
-takes effect in Claude Code **and** Cursor:
+Add a pattern to `agents/lib/guards.py` and a case to `tests/test_guards.py`. It
+takes effect in both agents at once.
 
 ```python
 ASK_PATTERNS = [
@@ -120,18 +102,13 @@ ASK_PATTERNS = [
 ]
 ```
 
-Verify:
-
 ```bash
-python3 -c "
-import sys; sys.path.insert(0,'shared/agent-lib')
-from guards import classify_command
-print(classify_command('az sql db delete --name prod'))"
+uvx pytest -q tests
 ```
 
 ## Add an MCP server (Claude Code)
 
-Edit `personal/mcp-servers.json`, then:
+Edit `agents/mcp-servers.json`, then:
 
 ```bash
 scripts/mcp-install.sh --dry-run    # see the commands
@@ -139,24 +116,9 @@ scripts/mcp-install.sh              # apply
 claude mcp list                     # verify
 ```
 
-Reference credentials as `${VAR}` — resolved from the environment (set in
-`~/.zshrc.local`), never written into the config.
-
-## Add a file-header language
-
-1. Drop a template in `shared/templates/headers/<lang>.<ext>.tmpl` using the
-   placeholders `{{FILE}}`, `{{DATE}}`, `{{AUTHOR}}`, `{{EMAIL}}`, `{{PROJECT}}`.
-2. Map the extension in `shared/agent-lib/headers.py` → `EXT_TEMPLATE`.
-
-Both agents pick it up — the template directory and the mapping are shared.
+Reference credentials as `${VAR}`, set in `~/.zshrc.local`.
 
 ## Add a machine
 
-Clone the repo, run `./install.sh`, and add any credentials to that machine's
-`~/.zshrc.local`. See [secrets.md](secrets.md).
-
-If it is a third *kind* of machine (not personal/work), add a profile:
-
-1. `mkdir -p newprofile/{zsh/.config/zsh/profile.d,git}`
-2. Add `newprofile` to `VALID` in `scripts/profile.sh`
-3. Add a case to `PROFILE_PKGS` in `scripts/link.sh`
+Clone, `./install.sh`, then fill in `~/.gitconfig.local`, `~/.zshrc.local` and
+optionally `~/.Brewfile.local` (starting points in `examples/`).

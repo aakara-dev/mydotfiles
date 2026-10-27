@@ -1,32 +1,26 @@
 #!/usr/bin/env bash
 # dotfiles installer.
 #
-#   ./install.sh --profile personal        full install for the personal M3
-#   ./install.sh --profile work            full install for the work M4
-#   ./install.sh                           full install, profile auto-detected
-#   ./install.sh --check                   dry run — report only, change nothing
+#   ./install.sh                full install: bootstrap → link → macos
+#   ./install.sh --check        dry run — report only, change nothing
 #
-#   ./install.sh bootstrap                 packages only
-#   ./install.sh link                      symlinks only
-#   ./install.sh macos                     macOS defaults only
-#   ./install.sh mcp                       apply the MCP manifest (personal only)
-#   ./install.sh doctor                    health check
+#   ./install.sh bootstrap      packages only (Brewfile, then ~/.Brewfile.local)
+#   ./install.sh link           symlinks only
+#   ./install.sh macos          macOS defaults only
+#   ./install.sh mcp            apply the MCP manifest to Claude Code
+#   ./install.sh doctor         health check
+#
+# There are no machine profiles. Anything specific to one laptop — casks,
+# aliases, credentials — lives in ~/.Brewfile.local and ~/.zshrc.local, which
+# are never committed. See examples/ for starting points.
 #
 # Steps abort on failure. That is deliberate: the previous version used
 # `cmd && ok || err`, which swallowed every non-zero exit and reported success.
 set -euo pipefail
 
-DOTFILES_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=scripts/lib.sh
+source "$(dirname "${BASH_SOURCE[0]}")/scripts/lib.sh"
 export DOTFILES="$DOTFILES_DIR"
-
-YELLOW=$'\033[1;33m'
-GREEN=$'\033[0;32m'
-RED=$'\033[0;31m'
-BOLD=$'\033[1m'
-NC=$'\033[0m'
-info() { printf '%s[info]%s  %s\n' "$YELLOW" "$NC" "$*"; }
-ok() { printf '%s[ok]%s    %s\n' "$GREEN" "$NC" "$*"; }
-err() { printf '%s[err]%s   %s\n' "$RED" "$NC" "$*" >&2; }
 
 banner() {
   cat <<'EOF'
@@ -41,19 +35,12 @@ banner() {
 EOF
 }
 
-usage() { sed -n '2,20p' "$0" | sed 's/^# \?//'; }
+usage() { sed -n '2,18p' "$0" | sed 's/^# \?//'; }
 
-PROFILE=""
 CHECK=0
 STEP=""
-
 while [[ $# -gt 0 ]]; do
   case "$1" in
-    --profile)
-      PROFILE="${2:-}"
-      shift
-      ;;
-    --profile=*) PROFILE="${1#*=}" ;;
     --check | check) CHECK=1 ;;
     -h | --help)
       usage
@@ -69,28 +56,22 @@ while [[ $# -gt 0 ]]; do
   shift
 done
 
-# ── Profile ───────────────────────────────────────────────────────────────────
-if [[ -n "$PROFILE" ]]; then
-  bash "$DOTFILES_DIR/scripts/profile.sh" set "$PROFILE" >/dev/null
-else
-  PROFILE="$(bash "$DOTFILES_DIR/scripts/profile.sh" print)"
-fi
-export DOTFILES_PROFILE="$PROFILE"
+agents=()
+has_claude && agents+=("claude")
+has_cursor && agents+=("cursor")
 
 banner
-printf '  %sprofile%s  %s\n' "$BOLD" "$NC" "$PROFILE"
-printf '  %srepo%s     %s\n\n' "$BOLD" "$NC" "$DOTFILES_DIR"
+printf '  %srepo%s     %s\n' "$BOLD" "$NC" "$DOTFILES_DIR"
+printf '  %sagents%s   %s\n\n' "$BOLD" "$NC" "${agents[*]:-none detected}"
 
 # ── Check mode ────────────────────────────────────────────────────────────────
 if [[ "$CHECK" == 1 ]]; then
   info "Dry run — nothing will be modified."
   echo
-  bash "$DOTFILES_DIR/scripts/profile.sh" explain
-  echo
   if command -v brew >/dev/null; then
-    for f in "$DOTFILES_DIR/shared/Brewfile" "$DOTFILES_DIR/$PROFILE/Brewfile"; do
+    for f in "$DOTFILES_DIR/Brewfile" "$HOME/.Brewfile.local"; do
       [[ -f "$f" ]] || continue
-      info "brew bundle check: ${f#"$DOTFILES_DIR"/}"
+      info "brew bundle check: ${f/#$HOME/$TILDE}"
       brew bundle check --file="$f" || info "  (missing packages — bootstrap will install them)"
     done
   else
@@ -98,7 +79,7 @@ if [[ "$CHECK" == 1 ]]; then
   fi
   echo
   info "Simulating symlinks…"
-  bash "$DOTFILES_DIR/scripts/link.sh" --profile "$PROFILE" --simulate
+  bash "$DOTFILES_DIR/scripts/link.sh" --simulate
   echo
   info "Run without --check to apply."
   exit 0
@@ -107,8 +88,8 @@ fi
 # ── Steps ─────────────────────────────────────────────────────────────────────
 run_step() {
   case "$1" in
-    bootstrap) bash "$DOTFILES_DIR/scripts/bootstrap.sh" --profile "$PROFILE" ;;
-    link) bash "$DOTFILES_DIR/scripts/link.sh" --profile "$PROFILE" ;;
+    bootstrap) bash "$DOTFILES_DIR/scripts/bootstrap.sh" ;;
+    link) bash "$DOTFILES_DIR/scripts/link.sh" ;;
     macos) bash "$DOTFILES_DIR/scripts/macos.sh" ;;
     mcp) bash "$DOTFILES_DIR/scripts/mcp-install.sh" ;;
     doctor) bash "$DOTFILES_DIR/scripts/doctor.sh" ;;
@@ -143,13 +124,14 @@ cat <<EOF
 
   Next steps:
 
-    1. Add any credentials (JIRA/Confluence tokens, etc.) to ~/.zshrc.local —
-       machine-local, never committed:
-         export JIRA_API_TOKEN=...
+    1. Machine-specific bits (never committed):
+         ~/.zshrc.local       credentials, aliases   (see examples/zshrc.local.*)
+         ~/.Brewfile.local    extra casks/formulae   (see examples/Brewfile.*)
+         ~/.gitconfig.local   default git identity for this machine
 
 EOF
 
-if [[ "$PROFILE" == "personal" ]]; then
+if has_claude; then
   cat <<EOF
     2. Wire up MCP servers for Claude Code:
          ./install.sh mcp

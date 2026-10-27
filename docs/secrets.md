@@ -7,7 +7,7 @@ rotate as part of this dotfiles setup.
 ## Where they live instead
 
 `~/.zshrc.local` — a plain file outside the repo, loaded last by `.zshrc`
-(see the load order comment at the top of `shared/zsh/.zshrc`). It is never
+(see the load order comment at the top of `home/zsh/.zshrc`). It is never
 symlinked, never tracked, and `.gitignore`/pre-commit both refuse any `*.env`
 file that tries to sneak into a commit.
 
@@ -33,7 +33,7 @@ paste your credentials into that machine's `~/.zshrc.local`.
 
 ## MCP servers
 
-`personal/mcp-servers.json` references `${VAR}`, resolved from the environment
+`agents/mcp-servers.json` references `${VAR}`, resolved from the environment
 when `claude mcp add-json` runs / the server starts. The shell that launches
 Claude Code needs those vars set — i.e. `~/.zshrc.local` must be sourced,
 which it is by default on every interactive shell.

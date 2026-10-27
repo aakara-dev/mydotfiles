@@ -1,35 +1,16 @@
 #!/usr/bin/env bash
 # Scaffold a new zsh tool module.
 #
-#   scripts/new-module.sh <tool>                  shared module (both machines)
-#   scripts/new-module.sh <tool> --profile work   profile-only module
+#   scripts/new-module.sh <tool>
 #
-# Modules in shared/zsh/.config/zsh/modules/ are auto-discovered by .zshrc —
+# Modules in home/zsh/.config/zsh/modules/ are auto-discovered by .zshrc —
 # there is no registry to update. Drop the file in, run `reload`, done.
 set -euo pipefail
 
 DOTFILES_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
-TOOL="${1:?Usage: $0 <tool-name> [--profile personal|work]}"
-shift || true
-
-PROFILE=""
-while [[ $# -gt 0 ]]; do
-  case "$1" in
-    --profile)
-      PROFILE="${2:-}"
-      shift
-      ;;
-    --profile=*) PROFILE="${1#*=}" ;;
-  esac
-  shift
-done
-
-if [[ -n "$PROFILE" ]]; then
-  DEST="$DOTFILES_DIR/$PROFILE/zsh/.config/zsh/profile.d/50-$TOOL.zsh"
-else
-  DEST="$DOTFILES_DIR/shared/zsh/.config/zsh/modules/$TOOL.zsh"
-fi
+TOOL="${1:?Usage: $0 <tool-name>}"
+DEST="$DOTFILES_DIR/home/zsh/.config/zsh/modules/$TOOL.zsh"
 
 if [[ -e "$DEST" ]]; then
   echo "Already exists: ${DEST#"$DOTFILES_DIR"/}" >&2
@@ -68,5 +49,5 @@ echo "Created ${DEST#"$DOTFILES_DIR"/}"
 echo
 echo "Next:"
 echo "  1. Edit it:            \$EDITOR ${DEST#"$DOTFILES_DIR"/}"
-echo "  2. Add the package to: ${PROFILE:-shared}/Brewfile"
+echo "  2. Add the package to: Brewfile (all machines) or ~/.Brewfile.local (this one)"
 echo "  3. Load it:            reload"

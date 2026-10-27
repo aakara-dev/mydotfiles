@@ -12,7 +12,7 @@
 set -euo pipefail
 
 DOTFILES_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-MANIFEST="$DOTFILES_DIR/personal/mcp-servers.json"
+MANIFEST="$DOTFILES_DIR/agents/mcp-servers.json"
 
 DRY_RUN=0
 LIST_ONLY=0

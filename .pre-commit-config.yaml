@@ -24,7 +24,7 @@ repos:
       # as errors. Exclude the zsh module tree; the .sh scripts are still linted.
       - id: shellcheck
         args: [--severity=warning, --external-sources]
-        exclude: ^(shared|personal|work)/zsh/.*\.zsh(rc)?$
+        exclude: ^home/zsh/.*\.zsh(rc)?$
 
   - repo: https://github.com/scop/pre-commit-shfmt
     rev: v3.10.0-2
@@ -37,7 +37,6 @@ repos:
     rev: v5.0.0
     hooks:
       - id: check-yaml
-        exclude: ^work/cursor/.cursor/rules/.*\.mdc$
       - id: check-json
       - id: check-merge-conflict
       - id: end-of-file-fixer
@@ -45,6 +44,8 @@ repos:
       - id: check-added-large-files
         args: [--maxkb=512]
       - id: detect-private-key
+        # These hold the PEM header strings the secret guards detect, not keys.
+        exclude: ^(agents/lib/guards\.py|tests/test_guards\.py)$
 
   # ── Python (agent hooks and helper scripts) ─────────────────────────────────
   - repo: https://github.com/astral-sh/ruff-pre-commit
@@ -66,3 +67,11 @@ repos:
         language: script
         files: \.env$
         pass_filenames: true
+
+      # Guards are safety-critical regexes; a pattern change must not regress.
+      - id: guard-tests
+        name: guard and hook tests
+        entry: uvx pytest -q tests
+        language: system
+        files: ^(agents/(lib|hooks)/|tests/)
+        pass_filenames: false
