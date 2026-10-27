@@ -112,6 +112,7 @@
     ],
     "defaultMode": "auto"
   },
+  "model": "opus",
   "enableAllProjectMcpServers": false,
   "hooks": {
     "PreToolUse": [
@@ -154,6 +155,10 @@
     "command": "$HOME/.claude/statusline.sh",
     "padding": 2
   },
+  "enabledPlugins": {
+    "superpowers@claude-plugins-official": true
+  },
+  "agentPushNotifEnabled": true,
   "autoMode": {
     "environment": [
       "### Org-wide",
