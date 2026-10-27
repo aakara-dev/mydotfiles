@@ -19,7 +19,7 @@ from guards import ALLOW, classify_command  # noqa: E402
 from hookio import claude_pretool, emit, is_cursor, read_payload  # noqa: E402
 
 CURSOR_AGENT_NOTE = {
-    "deny": "A destructive command matching a hard deny pattern was blocked. Choose a safer alternative.",
+    "deny": "A command matching a hard deny rule (destructive, or reading key material) was blocked. Choose a safer alternative.",
     "ask": "Hook flagged a potentially destructive command; wait for user approval.",
 }
 

@@ -64,8 +64,10 @@ On Claude Code's allow path `guard-shell.py` emits **nothing** — an explicit
 `permissionDecision: "allow"` would skip the normal permission prompt.
 `UserPromptSubmit` has no "ask", so a hard match exits 2 to block.
 
-Known gap: `guard-read.py` only sees the Read tool. `settings.json` allows
-`Bash(cat:*)`, so `cat .env` is not prompted.
+`guard-shell.py` also treats the path arguments of reading commands (`cat`,
+`grep`, `cp`, `sed`, `< file`, `curl -d @file`, …) as file reads, because the Read
+hook and `Read(...)` permission rules never see a Bash call. A hook `ask` wins
+over the `Bash(cat:*)` allow rule.
 
 ## Permissions (Claude Code)
 

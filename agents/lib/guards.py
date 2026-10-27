@@ -18,6 +18,7 @@ agent is immediately live for the other.
 from __future__ import annotations
 
 import re
+import shlex
 from pathlib import Path
 
 # ── Verdicts ──────────────────────────────────────────────────────────────────
@@ -107,22 +108,97 @@ _ASK_RE = [(re.compile(p, re.IGNORECASE), why) for p, why in ASK_PATTERNS]
 _SPLIT_RE = re.compile(r"&&|\|\||;|\|&|\||\n")
 
 
+# Commands that copy file contents somewhere the transcript can see. Read()
+# permission rules and the Read hook never see a Bash call, so `cat .env` would
+# sail past them; the path arguments of these commands are classified as reads.
+_READERS = {
+    "cat",
+    "bat",
+    "less",
+    "more",
+    "head",
+    "tail",
+    "nl",
+    "strings",
+    "xxd",
+    "od",
+    "hexdump",
+    "base64",
+    "grep",
+    "egrep",
+    "fgrep",
+    "rg",
+    "awk",
+    "sed",
+    "cut",
+    "sort",
+    "jq",
+    "yq",
+    "cp",
+    "scp",
+    "rsync",
+    "source",
+    ".",
+    "openssl",
+    "diff",
+}
+_WRAPPERS = {"sudo", "command", "env", "nice", "time", "xargs"}
+_UPLOADERS = {"curl", "xh", "http", "https", "wget"}
+_REDIRECT_RE = re.compile(r"<\s*([^\s<>|;&]+)")
+
+
+def _segment_paths(segment: str) -> list[str]:
+    """File paths a single shell segment would read, best effort."""
+    paths = _REDIRECT_RE.findall(segment)
+    try:
+        tokens = shlex.split(segment, comments=True)
+    except ValueError:
+        tokens = segment.split()
+
+    # Skip leading VAR=value assignments and wrappers like sudo/env.
+    while tokens and (
+        ("=" in tokens[0] and not tokens[0].startswith("-")) or tokens[0] in _WRAPPERS
+    ):
+        tokens = tokens[1:]
+    if not tokens:
+        return paths
+
+    name = Path(tokens[0]).name
+    for tok in tokens[1:]:
+        if name in _READERS and not tok.startswith("-"):
+            paths.append(tok)
+        # curl -d @file, --data-binary @file, -F key=@file; xh/http key=@file
+        if "@" in tok and name in _UPLOADERS:
+            paths.append(tok.split("@", 1)[1])
+    return paths
+
+
 def classify_command(command: str) -> tuple[str, str]:
     """Return (verdict, reason) for a shell command."""
     if not command or not command.strip():
         return ALLOW, ""
 
-    segments = [command] + [s.strip() for s in _SPLIT_RE.split(command) if s.strip()]
+    parts = [s.strip() for s in _SPLIT_RE.split(command) if s.strip()]
+    segments = [command] + parts
 
     for segment in segments:
         for pattern, why in _DENY_RE:
             if pattern.search(segment):
                 return DENY, f"Blocked — {why}."
 
+    path_verdicts = [classify_path(p) for seg in parts for p in _segment_paths(seg)]
+    for verdict, reason in path_verdicts:
+        if verdict == DENY:
+            return DENY, reason
+
     for segment in segments:
         for pattern, why in _ASK_RE:
             if pattern.search(segment):
                 return ASK, f"This command {why} — confirm before running."
+
+    for verdict, reason in path_verdicts:
+        if verdict == ASK:
+            return ASK, reason
 
     return ALLOW, ""
 
