@@ -94,7 +94,15 @@ stow_home() {
       done < <(find "$DOTFILES_DIR/home/$pkg" -type f -not -name '.DS_Store')
     done
   fi
-  stow "${flags[@]}" "${HOME_PKGS[@]}"
+
+  # A simulated run cannot move real files aside, so stow still sees them and
+  # reports conflicts. Those are exactly the "would back up" files listed above.
+  if ((SIMULATE)); then
+    stow "${flags[@]}" "${HOME_PKGS[@]}" ||
+      info "  stow's conflicts above are the files listed as 'would back up'; the real run moves them first"
+  else
+    stow "${flags[@]}" "${HOME_PKGS[@]}"
+  fi
 }
 
 # ── agents/ via explicit links ────────────────────────────────────────────────

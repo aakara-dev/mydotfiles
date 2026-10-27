@@ -10,7 +10,7 @@ jobs:
     # The shellcheck hook runs as a docker_image; macOS runners have no Docker.
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           fetch-depth: 0
       - uses: astral-sh/setup-uv@v6
@@ -23,7 +23,7 @@ jobs:
   install-check:
     runs-on: macos-15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - run: brew install stow
       - name: Dry-run install
         run: ./install.sh --check
