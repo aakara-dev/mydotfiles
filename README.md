@@ -106,7 +106,8 @@ for `~/onedrive/` and `~/workspace/`, personal for `~/dev/`, on any machine.
 **Linking.** `home/` is stowed with `--no-folding`, so `~/.config` stays a real
 directory and only leaf files are symlinks. `agents/` is linked explicitly: the
 same source goes into `~/.claude` and `~/.cursor`, each **only if that agent is
-installed** (CLI on PATH, app present, or its config dir exists).
+installed** (CLI on PATH, app present, or its config dir exists). Links an older
+layout left dangling into this repo are pruned on every link; nothing else is.
 
 **Agents.** One instruction file, one set of skills, one set of hooks. Cursor
 ignores the Claude-only skill keys (`paths:`, `allowed-tools:`), and each hook

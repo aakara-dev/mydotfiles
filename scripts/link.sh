@@ -191,6 +191,37 @@ render_skill_rules() {
   done
 }
 
+# ── Leftovers from older layouts ──────────────────────────────────────────────
+# Earlier layouts (shared/personal/work, header templates, per-file Cursor rules)
+# left symlinks that now dangle. Only a link that is broken AND points into this
+# repo is removed, so nothing a tool or the user created is ever touched.
+prune_legacy() {
+  local repo_name l d pruned=0
+  repo_name="$(basename "$DOTFILES_DIR")"
+  while IFS= read -r l; do
+    [[ -e "$l" ]] && continue
+    [[ "$(readlink "$l")" == *"/$repo_name/"* ]] || continue
+    if ((SIMULATE)); then info "  would remove dangling link  $(pretty "$l")"; else rm -f "$l"; fi
+    pruned=$((pruned + 1))
+  done < <(
+    find "$HOME" -maxdepth 1 -type l 2>/dev/null
+    find "$HOME/.config" "$HOME/.claude" "$HOME/.cursor" -maxdepth 4 -type l 2>/dev/null
+  )
+
+  # ~/.gitconfig-profile was the old default-identity link; ~/.gitconfig.local replaces it.
+  if [[ -L "$HOME/.gitconfig-profile" ]]; then
+    if ((SIMULATE)); then info "  would remove legacy ~/.gitconfig-profile"; else rm -f "$HOME/.gitconfig-profile"; fi
+    pruned=$((pruned + 1))
+  fi
+
+  if ((SIMULATE == 0)); then
+    for d in "$HOME/.config/zsh/profile.d" "$HOME/.cursor/templates/headers" "$HOME/.cursor/templates"; do
+      if [[ -d "$d" ]]; then rmdir "$d" 2>/dev/null || true; fi
+    done
+  fi
+  ((pruned == 0)) || info "Pruned $pruned leftover link(s) from an older layout."
+}
+
 # ── Run ───────────────────────────────────────────────────────────────────────
 if ((UNLINK)); then info "Unlinking…"; else info "Linking home/…"; fi
 stow_home
@@ -210,6 +241,7 @@ if ((UNLINK)); then
   ok "Unlinked. Backups matching *.bak.* were left in place."
   exit 0
 fi
+prune_legacy
 
 # ── Machine-local files (never committed) ─────────────────────────────────────
 if ((SIMULATE == 0)); then

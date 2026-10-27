@@ -47,7 +47,9 @@ export DOCKER_SCAN_SUGGEST=false
 # ── Terraform ─────────────────────────────────────────────────────────────────
 # NOTE: TF_LOG is deliberately NOT set globally — it made every terraform run
 # write verbose logs unconditionally. Use `tfdebug <cmd>` when you need it.
-export TF_VAR_environment="dev"
+# TF_VAR_* is deliberately NOT set globally either: an exported
+# TF_VAR_environment=dev silently fed every plan/apply in every repo. Set it
+# per project (.envrc via direnv, or *.tfvars).
 export TF_PLUGIN_CACHE_DIR="$XDG_CACHE_HOME/terraform/plugin-cache"
 
 # ── Kubernetes ────────────────────────────────────────────────────────────────

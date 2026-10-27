@@ -2,4 +2,4 @@
 # bootstrap.sh installs ~/.Brewfile.local after the repo Brewfile.
 
 # ── Container runtime ─────────────────────────────────────────────────────────
-cask "docker-desktop"
+cask "docker-desktop" unless File.exist?("/Applications/Docker.app")
