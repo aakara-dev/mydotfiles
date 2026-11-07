@@ -34,6 +34,25 @@ load_machine_env
 printf '%sdotfiles doctor%s  %s\n  bundles: %s | runtime: %s | ai: %s | identity: %s\n' "$BOLD" "$NC" \
   "$DOTFILES_DIR" "$DOTFILES_BUNDLES" "$DOTFILES_RUNTIME" "$DOTFILES_AI" "$DOTFILES_IDENTITY"
 
+# ── Machine ───────────────────────────────────────────────────────────────────
+section "Machine"
+if is_managed_mac; then pass "managed (Jamf/MDM) Mac"; else pass "unmanaged Mac"; fi
+if is_admin; then pass "$USER is an admin"; else pass "$USER is a standard user right now (casks -> ~/Applications)"; fi
+[[ -n "$DOTFILES_SKIP" ]] && pass "skipped by policy: $DOTFILES_SKIP"
+if [[ -n "${CORP_CA_BUNDLE:-}" ]]; then
+  if [[ -r "$CORP_CA_BUNDLE" ]]; then
+    pass "CA bundle: ${CORP_CA_BUNDLE/#$HOME/$TILDE}"
+  else
+    fail "CORP_CA_BUNDLE=${CORP_CA_BUNDLE/#$HOME/$TILDE} is missing (run: ./install.sh bootstrap)"
+  fi
+fi
+apply_corp_ca
+if curl -fsS -o /dev/null --max-time 10 https://formulae.brew.sh/api/formula.jws.json 2>/dev/null; then
+  pass "HTTPS to Homebrew works"
+else
+  warn "HTTPS to formulae.brew.sh failed — proxy/TLS? (set CORP_CA_BUNDLE in machine.env)"
+fi
+
 # ── Links ─────────────────────────────────────────────────────────────────────
 section "Links"
 check_link() {
@@ -113,20 +132,28 @@ section "Tools"
 report() {
   local label="$1" missing=() t
   shift
-  for t in "$@"; do command -v "$t" >/dev/null || missing+=("$t"); done
+  for t in "$@"; do is_skipped "$t" || command -v "$t" >/dev/null || missing+=("$t"); done
   if ((${#missing[@]} == 0)); then pass "$label"; else warn "$label: missing ${missing[*]}"; fi
 }
 report core git stow starship fzf rg fd bat eza jq yq zoxide direnv delta gh glab uv pre-commit gitleaks shellcheck
-has_bundle tui && report tui zellij yazi atuin btm lazygit lazydocker k9s xh jless taskwarrior-tui
-has_bundle azure && report azure az azd kubelogin
-has_bundle k8s && report k8s kubectl kubectx helm stern kubeconform
-has_bundle iac && report iac tenv terraform-docs hadolint trivy
-has_bundle data && report data duckdb databricks dbt sqlfluff
+has_bundle tui && report tui zellij yazi atuin btm lazygit lazydocker xh jless
+has_bundle azure && report azure az azd kubelogin azcopy
+has_bundle k8s && report k8s kubectl kubectx helm stern kubeconform k9s kubeseal
+has_bundle iac && report iac terraform terraform-docs hadolint trivy
+if has_bundle data; then
+  report data duckdb databricks dbt sqlfluff
+  # /usr/bin/java is a stub that exists without any JDK; check for a real one.
+  if [[ -d "${HOMEBREW_PREFIX:-/opt/homebrew}/opt/openjdk@17" ]] || /usr/libexec/java_home >/dev/null 2>&1; then
+    pass "data: JDK"
+  else
+    warn "data: no JDK (PySpark needs one) — run: ./install.sh bootstrap"
+  fi
+fi
 uses_ai claude && report "ai: claude" claude
 uses_ai cursor && report "ai: cursor" cursor
 case "$DOTFILES_RUNTIME" in
-  docker) [[ -d /Applications/Docker.app ]] && pass "runtime: Docker Desktop" || warn "runtime: Docker Desktop not installed" ;;
-  rancher) [[ -d "/Applications/Rancher Desktop.app" ]] && pass "runtime: Rancher Desktop" || warn "runtime: Rancher Desktop not installed" ;;
+  docker) app_installed Docker && pass "runtime: Docker Desktop" || warn "runtime: Docker Desktop not installed" ;;
+  rancher) app_installed "Rancher Desktop" && pass "runtime: Rancher Desktop" || warn "runtime: Rancher Desktop not installed" ;;
 esac
 
 # ── Homebrew drift ────────────────────────────────────────────────────────────
@@ -139,6 +166,13 @@ if command -v brew >/dev/null; then
     warn "selected bundles have missing packages — run: ./install.sh bootstrap"
   fi
   rm -f "$combined"
+  drift_out="$(bash "$DOTFILES_DIR/scripts/drift.sh" 2>/dev/null)"
+  drift_n="$(grep -cE '^ +(brew|cask)  ' <<<"$drift_out" || true)"
+  if ((drift_n == 0)); then
+    pass "no packages installed outside the Brewfiles"
+  else
+    warn "$drift_n package(s) installed outside the Brewfiles — run: ./install.sh drift"
+  fi
   if [[ -n "$(find "$HOMEBREW_PREFIX/share" -maxdepth 0 -perm -g+w 2>/dev/null)" ]]; then
     warn "$HOMEBREW_PREFIX/share is group-writable; compinit will complain (fix: chmod go-w \"$HOMEBREW_PREFIX/share\")"
   fi

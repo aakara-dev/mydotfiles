@@ -1,6 +1,8 @@
 # iac.Brewfile — Terraform and container/IaC linting.
 
-brew "tenv"                       # per-repo Terraform version from .terraform-version / required_version
+tap "hashicorp/tap"
+
+brew "hashicorp/tap/terraform"    # plain Terraform (no terragrunt/terramate); BUSL, so not in homebrew/core
 brew "terraform-docs"
 brew "hadolint"                   # Dockerfile lint
 brew "trivy"                      # image CVEs + IaC misconfig (replaces checkov)

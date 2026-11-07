@@ -14,6 +14,13 @@ DOTFILES_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 source "$DOTFILES_DIR/scripts/lib.sh"
 load_machine_env
 
+# ── Corporate TLS (before any download) ───────────────────────────────────────
+if [[ "${CORP_CA_BUNDLE:-}" == "$DEFAULT_CA_BUNDLE" ]]; then
+  bash "$DOTFILES_DIR/scripts/ca-bundle.sh" "$DEFAULT_CA_BUNDLE" ||
+    info "CA bundle not refreshed — TLS may fail behind a corporate proxy."
+fi
+apply_corp_ca
+
 # ── Xcode command line tools ──────────────────────────────────────────────────
 if ! xcode-select -p >/dev/null 2>&1; then
   info "Installing Xcode Command Line Tools (a GUI dialog will appear)…"
@@ -23,8 +30,13 @@ if ! xcode-select -p >/dev/null 2>&1; then
 fi
 
 # ── Homebrew ──────────────────────────────────────────────────────────────────
-if ! command -v brew >/dev/null; then
-  info "Installing Homebrew (needs an admin account once)…"
+if ! command -v brew >/dev/null && [[ ! -x /opt/homebrew/bin/brew && ! -x /usr/local/bin/brew ]]; then
+  if ! is_admin; then
+    err "Homebrew is not installed and $USER is not an admin."
+    err "Install Homebrew from Self Service / ask IT (or get temporary admin), then re-run."
+    exit 1
+  fi
+  info "Installing Homebrew (asks for your password once)…"
   /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
 fi
 for candidate in /opt/homebrew/bin/brew /usr/local/bin/brew; do
@@ -34,19 +46,39 @@ for candidate in /opt/homebrew/bin/brew /usr/local/bin/brew; do
   fi
 done
 export HOMEBREW_NO_ANALYTICS=1 HOMEBREW_NO_ENV_HINTS=1
+# A standard user cannot write /Applications: install app casks per-user instead.
+# One fixed app folder per machine (DOTFILES_APPDIR), the same one interactive
+# `brew upgrade` uses via exports.zsh, so installs and upgrades never disagree.
+appdir="${DOTFILES_APPDIR:-}"
+if [[ -z "$appdir" ]] && ! is_admin; then appdir="$HOME/Applications"; fi
+if [[ -n "$appdir" && -z "${HOMEBREW_CASK_OPTS:-}" ]]; then
+  mkdir -p "$appdir" 2>/dev/null || true
+  export HOMEBREW_CASK_OPTS="--appdir=$appdir"
+  info "App casks go to ${appdir/#$HOME/$TILDE}."
+fi
+if [[ "$appdir" == /Applications ]] && ! is_admin; then
+  info "Not an admin right now — elevate (JIT) first, or casks into /Applications will fail."
+fi
+[[ -n "$DOTFILES_SKIP" ]] && info "Skipping (DOTFILES_SKIP): $DOTFILES_SKIP"
 ok "Homebrew at ${HOMEBREW_PREFIX:-unknown}"
 brew update || info "brew update failed (network/proxy) — continuing with the local index."
 
 # ── Bundles ───────────────────────────────────────────────────────────────────
+# One bundle per file, each filtered by DOTFILES_SKIP; a failure (e.g. a package
+# IT blocks) is reported and the rest still install.
 failed=()
+filtered="$(mktemp -t brewfile)"
+trap 'rm -f "$filtered"' EXIT
 while IFS= read -r file; do
   info "brew bundle: ${file#"$DOTFILES_DIR"/}"
-  if ! HOMEBREW_NO_AUTO_UPDATE=1 brew bundle --file="$file"; then
+  filter_brewfile "$file" >"$filtered"
+  if ! HOMEBREW_NO_AUTO_UPDATE=1 brew bundle --file="$filtered"; then
     failed+=("${file#"$DOTFILES_DIR"/}")
   fi
 done < <(selected_brewfiles)
 if ((${#failed[@]})); then
   info "some packages failed (see above): ${failed[*]}"
+  info "If IT blocks one, add its name to DOTFILES_SKIP in ${MACHINE_ENV/#$HOME/$TILDE} and re-run."
 fi
 
 # zsh's compinit refuses group-writable completion dirs; Homebrew's documented fix.
@@ -62,6 +94,7 @@ install_uv_tools() {
     line="${line%%#*}"
     line="$(echo "$line" | xargs)"
     [[ -z "$line" ]] && continue
+    is_skipped "${line%%[=<>[]*}" && continue
     # dbt adapters are libraries, not CLIs: install them as extras of dbt-core.
     case "$line" in
       dbt-core) continue ;;
@@ -96,6 +129,7 @@ if has_bundle docs && command -v pnpm >/dev/null; then
     line="${line%%#*}"
     line="$(echo "$line" | xargs)"
     [[ -z "$line" ]] && continue
+    is_skipped "$line" && continue
     if pnpm add -g "$line" >/dev/null 2>&1; then ok "  $line"; else info "  $line — failed"; fi
   done <"$DOTFILES_DIR/brew/extra/npm-tools.txt"
 fi

@@ -72,7 +72,8 @@ _auto_activate_venv() {
     else
       unset VIRTUAL_ENV
     fi
-    unset UV_PROJECT_ROOT UV_PYTHON
+    unset UV_PROJECT_ROOT
+    export UV_PYTHON="${UV_PYTHON_DEFAULT:-3.12}"   # restore the global default from exports.zsh
   fi
 }
 

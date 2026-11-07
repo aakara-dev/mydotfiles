@@ -30,7 +30,6 @@ fi
 if command -v bat &>/dev/null; then
   alias cat='bat --paging=never'
   alias catp='bat'
-  alias man='batman'
 fi
 
 # ── grep / ripgrep ────────────────────────────────────────────────────────────
@@ -189,8 +188,7 @@ alias myip='curl -s https://ifconfig.me && echo'
 alias localip='ipconfig getifaddr en0'
 alias flushdns='sudo dscacheutil -flushcache; sudo killall -HUP mDNSResponder'
 alias pubkey='cat ~/.ssh/id_ed25519.pub | pbcopy && echo "SSH public key copied to clipboard"'
-alias brewup='brew update && brew upgrade && brew cleanup'
-alias brewupg='brew update && brew upgrade --greedy && brew cleanup'
+alias brewdrift='$DOTFILES/install.sh drift'
 alias brewcheck='$DOTFILES/install.sh --check'
 alias brewclean='$DOTFILES/scripts/uninstall.sh --packages --dry-run'
 alias df='df -h'

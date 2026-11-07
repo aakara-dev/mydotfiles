@@ -59,9 +59,9 @@ _cache_completion() {
   fi
 }
 _cache_completion docker     docker completion zsh      # Docker Desktop and Rancher (moby) alike
+_cache_completion gh         gh completion -s zsh
 _cache_completion glab       glab completion -s zsh
 _cache_completion azd        azd completion zsh
-_cache_completion tenv       tenv completion zsh
 _cache_completion zellij     zellij setup --generate-completion zsh
 _cache_completion databricks databricks completion zsh
 _cache_completion jira       jira completion zsh

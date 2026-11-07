@@ -15,8 +15,5 @@ brew "serpl"                      # project-wide search & replace
 brew "ast-grep"                   # structural code search/rewrite (sg)
 brew "hyperfine"                  # benchmarking
 brew "tokei"                      # code stats
-brew "task"                       # Taskwarrior (C++), backend for the TUI below
-brew "taskwarrior-tui"
 brew "lazygit"                    # Go
 brew "lazydocker"                 # Go
-brew "k9s"                        # Go

@@ -1,0 +1,39 @@
+# Lint and test on every push/PR: the same pre-commit hooks that run locally
+# (gitleaks, shellcheck, shfmt, zsh -n, ruff, guard tests), on the macOS runner
+# the dotfiles actually target.
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    runs-on: macos-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Install tools
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: "1"
+          HOMEBREW_NO_INSTALL_CLEANUP: "1"
+        run: brew install pre-commit gitleaks shellcheck shfmt uv stow
+      - name: pre-commit
+        run: pre-commit run --all-files --show-diff-on-failure
+      - name: Installer dry run (personal defaults)
+        env:
+          MACHINE_ENV: ${{ runner.temp }}/machine.env
+        run: ./install.sh --check
+      - name: Installer dry run (Jamf-style machine)
+        env:
+          MACHINE_ENV: ${{ runner.temp }}/managed.env
+        run: |
+          printf '%s\n' 'DOTFILES_BUNDLES="core tui azure k8s iac data"' \
+            DOTFILES_RUNTIME=rancher DOTFILES_AI=cursor DOTFILES_IDENTITY=work >"$MACHINE_ENV"
+          ./install.sh --check
+      - name: CA bundle builds from the keychains
+        run: bash scripts/ca-bundle.sh "$RUNNER_TEMP/ca.pem"

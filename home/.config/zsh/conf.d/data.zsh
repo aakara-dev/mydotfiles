@@ -87,6 +87,13 @@ command -v duckdb &>/dev/null && {
 }
 command -v csvlens &>/dev/null && alias csv='csvlens'
 
+# ── JVM (local PySpark / databricks-connect tests) ────────────────────────────
+# Path-based, not `/usr/libexec/java_home`, so it costs no fork at startup.
+if [[ -z "${JAVA_HOME:-}" && -d "$HOMEBREW_PREFIX/opt/openjdk@17" ]]; then
+  export JAVA_HOME="$HOMEBREW_PREFIX/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home"
+  path=("$JAVA_HOME/bin" $path)
+fi
+
 # ── Databricks ────────────────────────────────────────────────────────────────
 if (( $+commands[databricks] )); then
   export DATABRICKS_CONFIG_FILE="${DATABRICKS_CONFIG_FILE:-$HOME/.databrickscfg}"

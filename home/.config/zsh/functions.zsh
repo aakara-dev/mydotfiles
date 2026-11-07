@@ -453,3 +453,43 @@ b64d() {
     base64 --decode
   fi
 }
+
+# ── Homebrew ──────────────────────────────────────────────────────────────────
+
+# Upgrade without --greedy. Apps that update themselves (Raycast, Docker, Cursor,
+# Ghostty…) are left to their own updater; forcing them through brew as well is
+# the usual cause of "It seems there is already an App at …".
+brewup() { brew update && brew upgrade && brew cleanup; }
+
+# Fix a cask stuck on "already an App at …" (the app updated itself or was
+# installed outside brew): adopt the existing .app, else reinstall over it.
+# App settings in ~/Library are kept either way.
+brewfix() {
+  local c
+  for c in "${@:?Usage: brewfix <cask>...}"; do
+    brew reinstall --cask --adopt "$c" || brew reinstall --cask --force "$c"
+  done
+}
+
+# Install AND record, so other machines (and `./install.sh fresh`) know about it.
+#   bi <pkg>...              record in Brewfile.local (this machine only)
+#   bi -b <bundle> <pkg>...  record in brew/<bundle>.Brewfile (every machine; commit it)
+bi() {
+  local target="$DOTFILES/Brewfile.local" pkg kind
+  if [[ "${1:-}" == -b ]]; then
+    target="$DOTFILES/brew/${2:?bundle name}.Brewfile"
+    [[ -f "$target" ]] || target="$DOTFILES/brew/extra/$2.Brewfile"
+    [[ -f "$target" ]] || { print -u2 "No bundle: $2"; return 1; }
+    shift 2
+  fi
+  (( $# )) || { print -u2 "Usage: bi [-b bundle] <pkg>..."; return 1; }
+  brew install "$@" || return
+  for pkg in "$@"; do
+    [[ "$pkg" == -* ]] && continue
+    grep -qE "^(brew|cask) \"$pkg\"" "$target" 2>/dev/null && continue
+    kind=brew
+    brew list --cask "${pkg##*/}" &>/dev/null && kind=cask
+    print -r -- "$kind \"$pkg\"" >> "$target"
+    print "recorded: $kind \"$pkg\" -> ${target#$DOTFILES/}"
+  done
+}
