@@ -51,6 +51,20 @@ Installed with `uv tool install` into `~/.local/bin`, isolated from project
 venvs. Any `dbt-*` line is installed **into** the `dbt-core` tool with `--with`,
 so a single `dbt` binary knows every adapter.
 
+## Add a repo-owned script
+
+A script that lives in this repo rather than on PyPI or Homebrew, such as
+`tools/filetree/`:
+
+```bash
+mkdir tools/mytool && $EDITOR tools/mytool/mytool.sh    # .sh or .py, with a shebang
+# add "mytool:tools/mytool/mytool.sh" to TOOLS in scripts/link.sh
+./install.sh link                                       # chmod +x, then ~/.local/bin/mytool
+```
+
+For a Python script with dependencies, use a `#!/usr/bin/env -S uv run --script`
+shebang and inline `# /// script` metadata, so it needs no venv.
+
 ## Add an npm CLI
 
 ```bash

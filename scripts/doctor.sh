@@ -70,6 +70,7 @@ check_link "$HOME/.zshrc" "home/zsh"
 check_link "$HOME/.gitconfig" "home/git"
 check_link "$HOME/.config/zsh/aliases.zsh" "home/zsh"
 check_link "$HOME/.config/starship.toml" "home/config"
+check_link "$HOME/.local/bin/filetree" "tools/filetree"
 
 # ── Agent pack ────────────────────────────────────────────────────────────────
 section "Agents"

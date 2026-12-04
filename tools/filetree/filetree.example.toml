@@ -1,0 +1,44 @@
+# Copy to <repo>/.filetree.toml. Every key is optional.
+
+title = "algo-trader-bot"                      # default: folder name
+lede  = "Unified NSE scanning and trading system."   # default: README's first paragraph
+
+# Extra paths to leave out, on top of the defaults, .gitignore and .treeignore.
+#   "name"        any file or folder with that name, at any depth
+#   "dir/"        folders only
+#   "path/glob"   matched against the path from the repo root
+#   "!pattern"    put back something an earlier pattern removed (last match wins)
+exclude = ["data/", "*.duckdb", "notes.md", "!build/"]
+
+# glob -> role. Checked before the built-in guesses (core, config, data, docs,
+# asset, infra, test). Any new role name gets its own chip colour.
+[roles]
+"src/*/bot/**"        = "bot"
+"src/*/strategies/**" = "strategy"
+"src/*/reporting/**"  = "report"
+
+# Exact path -> description, or [role, description], or { role = "", desc = "" }.
+# Folders end with "/". These win over anything read from the files.
+[files]
+"src/algo_trader_bot/" = ["core", "The application package"]
+"config/risk.yaml"     = "Order guards: max value, quantity, daily cap"
+"trades.csv"           = ["data", "Local trade export"]
+
+# Optional cards under the header.
+[[status]]
+value = "71 / 71"
+label = "unit tests passing"
+kind  = "ok"       # ok | note
+
+[[status]]
+value = "paper"
+label = "default mode; live needs LIVE_TRADING=1"
+kind  = "note"
+
+# Optional numbered lists at the bottom. `backticks` become code.
+[[notes]]
+title = "Before first run"
+items = [
+  "Run `cp .env.example .env`, fill in the values, then `make up`.",
+  "Run `make seed` to load history.",
+]

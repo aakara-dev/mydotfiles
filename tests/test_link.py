@@ -10,6 +10,7 @@ import pytest
 REPO = Path(__file__).resolve().parents[1]
 LINK = REPO / "scripts" / "link.sh"
 STOW = shutil.which("stow")
+FILETREE = REPO / "tools/filetree/htmltree.py"
 
 pytestmark = pytest.mark.skipif(STOW is None, reason="stow not installed")
 
@@ -74,6 +75,7 @@ def test_fresh_link_claude_only(home: Path) -> None:
         == REPO / "agents/hooks/guard-shell.py"
     )
     assert not (home / ".cursor").exists()
+    assert target(home / ".local/bin/filetree") == FILETREE
     for seeded in (".zshrc.local", ".gitconfig.local", ".gitconfig-work.local"):
         assert (home / seeded).is_file() and not (home / seeded).is_symlink()
     assert (home / ".dotfiles-path").read_text().strip() == str(REPO)
@@ -158,6 +160,7 @@ def test_unlink_removes_only_what_it_created(home: Path) -> None:
         if p.is_symlink() and str(REPO) in os.path.realpath(p)
     ]
     assert into_repo == []
+    assert not (home / ".local/bin/filetree").is_symlink()
     assert not list((home / ".cursor/rules").glob("skill-*.mdc"))
     assert not (home / ".cursor/rules/00-agents.mdc").exists()
     assert (mine / "keep.txt").read_text() == "keep\n"
@@ -198,5 +201,6 @@ def test_no_agents_links_home_only(home: Path) -> None:
     assert r.returncode == 0, r.stderr
     assert "agent pack not linked" in r.stdout
     assert target(home / ".zshrc") == REPO / "home/zsh/.zshrc"
+    assert target(home / ".local/bin/filetree") == FILETREE
     assert not (home / ".claude").exists()
     assert not (home / ".cursor").exists()

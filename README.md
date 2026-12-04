@@ -68,6 +68,7 @@ git diff                         #    review, `git checkout .` to prefer the rep
 │   ├── cursor/           hooks.json, cli-config.json.example
 │   ├── templates/        AGENTS.md / .cursorignore for new repos
 │   └── mcp-servers.json  MCP manifest (scripts/mcp-install.sh)
+├── tools/                repo-owned CLIs, linked into ~/.local/bin (filetree)
 ├── examples/             per-machine starting points for the ~/.*.local files
 ├── scripts/              bootstrap link macos doctor mcp-install new-module new-skill uninstall
 └── tests/                guard + hook protocol tests
