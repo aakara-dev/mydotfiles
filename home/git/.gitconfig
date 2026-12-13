@@ -72,7 +72,7 @@
     # Show the last commit
     last = log -1 HEAD --stat
     # Pretty log
-    lg   = log --oneline --graph --decorate --all
+	lg = log --graph --abbrev-commit --decorate --date=relative --format=format:'%C(bold yellow)%h%C(reset) %C(bold green)(%ar)%C(reset) %C(white)%s%C(reset) %C(dim white)- %an%C(reset)%C(auto)%d%C(reset)' --all
     # Show contributors
     who  = shortlog -sn --no-merges
     # Find a commit by message

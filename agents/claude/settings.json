@@ -112,7 +112,7 @@
     ],
     "defaultMode": "auto"
   },
-  "model": "opus",
+  "model": "sonnet",
   "enableAllProjectMcpServers": false,
   "hooks": {
     "PreToolUse": [
@@ -156,8 +156,18 @@
     "padding": 2
   },
   "enabledPlugins": {
-    "superpowers@claude-plugins-official": true
+    "superpowers@claude-plugins-official": true,
+    "superpowers@superpowers-marketplace": true
   },
+  "extraKnownMarketplaces": {
+    "superpowers-marketplace": {
+      "source": {
+        "source": "github",
+        "repo": "obra/superpowers-marketplace"
+      }
+    }
+  },
+  "promptSuggestionEnabled": false,
   "agentPushNotifEnabled": true,
   "autoMode": {
     "environment": [
@@ -186,5 +196,10 @@
       "**Org-specific CLIs**: None configured — repo/user CLAUDE.md mentions `uv`, `az`, `kubectl`/`helm`, `databricks`, `terraform`, `glab`, `gh`, `dbt`, `duckdb` as preferred tools but none are corroborated by this project's usage evidence beyond `uv` and `brew`",
       "routine under /Users/aakara/.mydotfiles/ prefix: git, uv, brew, shellcheck operations reflect this project's own usage pattern"
     ]
+  },
+  "modelSettings": {
+    "claude-sonnet-5-5": {
+      "effortLevel": "high"
+    }
   }
 }
