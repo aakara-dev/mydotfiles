@@ -143,3 +143,6 @@ cask "stats"
 
 # ── Fonts (Nerd Fonts for Starship/Neovim glyphs) ─────────────────────────────
 cask "font-meslo-lg-nerd-font"
+
+# ── Added by rdots ────────────────────────────────────────────────────────────
+brew "aakara-dev/tap/rdots"     # this repo's CLI
