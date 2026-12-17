@@ -102,3 +102,6 @@ crash.log
 *.bak.[0-9]*
 node_modules/
 .dotfiles-path
+
+# rdots build output (Cargo.lock is committed: it pins the release build)
+tools/rdots/target/

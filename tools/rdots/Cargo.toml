@@ -1,0 +1,19 @@
+[package]
+name = "rdots"
+version = "0.1.0"
+edition = "2024"
+description = "Install and customise the dotfiles checkout from anywhere"
+# Same floor as rtask: edition 2024 and let-chains.
+rust-version = "1.89"
+
+[dependencies]
+anyhow = "1.0.105"
+clap = { version = "4.6.10", features = ["derive"] }
+dirs = "7.0.0"
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+strip = true
+panic = "abort"

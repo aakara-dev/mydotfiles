@@ -1,6 +1,7 @@
-# dotfiles
+# rdots
 
-macOS dotfiles plus one agent pack shared by Claude Code and Cursor. The same
+macOS dotfiles plus one agent pack shared by Claude Code and Cursor, driven by
+`rdots`, a small CLI installed from Homebrew. The same
 repo goes on every machine; nothing in it is machine-specific. Per-laptop
 extras — casks, aliases, credentials, default git identity — live in untracked
 `~/.*.local` files.
@@ -12,8 +13,20 @@ extras — casks, aliases, credentials, default git identity — live in untrack
 ### A brand-new laptop
 
 ```bash
+# Homebrew first, if missing: https://brew.sh (it also installs the Xcode CLI tools)
+brew install aakara-dev/tap/rdots
+rdots init                       # asks where: Install dotfiles into [~/.mydotfiles]:
+rdots install                    # bootstrap → link → macos
+```
+
+`rdots init` clones the repo into the folder you pick, records it in
+`~/.dotfiles-path` and runs the read-only `--check`. It never installs on its own.
+
+Without Homebrew yet, the same thing by hand:
+
+```bash
 xcode-select --install                       # wait for it to finish
-git clone <your-remote> ~/.mydotfiles        # any path works
+git clone https://github.com/aakara-dev/rdots.git ~/.mydotfiles   # any path works
 cd ~/.mydotfiles
 ./install.sh                                 # bootstrap → link → macos
 ```
@@ -68,7 +81,7 @@ git diff                         #    review, `git checkout .` to prefer the rep
 │   ├── cursor/           hooks.json, cli-config.json.example
 │   ├── templates/        AGENTS.md / .cursorignore for new repos
 │   └── mcp-servers.json  MCP manifest (scripts/mcp-install.sh)
-├── tools/                repo-owned CLIs, linked into ~/.local/bin (filetree)
+├── tools/                repo-owned CLIs: rdots (Rust, via brew), filetree (~/.local/bin)
 ├── examples/             per-machine starting points for the ~/.*.local files
 ├── scripts/              bootstrap link macos doctor mcp-install new-module new-skill uninstall
 └── tests/                guard + hook protocol tests
@@ -100,6 +113,43 @@ for `~/onedrive/` and `~/workspace/`, personal for `~/dev/`, on any machine.
 | `scripts/new-skill.sh <name>` | scaffold an agent skill |
 | `uvenv` / `workon <TAB>` | create or activate a central venv |
 | `uvdoctor` | find projects whose `.venv` is a real dir (OneDrive-unsafe) |
+
+`rdots <step>` runs the same steps from any directory: `rdots doctor`,
+`rdots check`, `rdots link`, `rdots bootstrap`, `rdots mcp`, plus `rdots status`
+(git status + quiet doctor), `rdots update` (`git pull --ff-only`, then relink),
+`rdots edit [file]` and `cd "$(rdots path)"`.
+
+## Customise with rdots
+
+Each `add` edits the file the dotfiles already use, skips duplicates, and shows
+the diff. Packages are installed straight away unless you pass `--no-install`.
+Nothing is committed until `rdots save`.
+
+| Command | Goes into |
+|---------|-----------|
+| `rdots add brew jq -m "JSON CLI"` | `Brewfile`, `# ── Added by rdots` section |
+| `rdots add cask slack --local` | `~/.Brewfile.local` (this machine only) |
+| `rdots add tap user/repo` | `Brewfile`, next to the other taps |
+| `rdots add uv sqlfluff` / `rdots add npm @scope/cli` | `packages/uv-tools.txt` / `npm-tools.txt` |
+| `rdots add alias gs 'git status -sb'` | `aliases.zsh`; `--module git` or `--local` for `~/.zshrc.local` |
+| `rdots add function mkzip` | stub in `functions.zsh`, opened in `$EDITOR` |
+| `rdots add module <tool>` / `rdots add skill <name>` | `scripts/new-module.sh` / `new-skill.sh` |
+| `rdots add link ~/.config/tool/config.toml` | moved to `home/config/…`, symlinked back |
+| `rdots list brews\|aliases\|functions\|modules\|links\|plugins` | read-only inventory |
+| `rdots save -m "feat: add jq"` | `git add -A && git commit` (never pushes) |
+
+`add link` refuses folders (stow links files, not directories) and anything that
+looks like a secret (`.env*`, keys, `*credential*`, `*.local`).
+
+**Plugins.** `rdots foo args…` runs `scripts/rdots-foo.sh args…` with `$DOTFILES`
+set, and `rdots --help` lists them with the script's first comment line. New
+behaviour can ship as a bash script in this repo; the Rust code in `tools/rdots/`
+only changes for core features.
+
+**Releasing rdots.** Bump `version` in `tools/rdots/Cargo.toml`, then
+`git tag vX.Y.Z && git push origin vX.Y.Z`. `.github/workflows/release.yml`
+builds four targets and publishes; copy the `.sha256` values into
+`Formula/rdots.rb` in `aakara-dev/homebrew-tap`.
 
 ---
 
